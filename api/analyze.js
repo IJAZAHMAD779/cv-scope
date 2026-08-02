@@ -82,41 +82,100 @@ ${resumeText}
 """`;
 }
 
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function isBusyOrRateLimited(status, errMessage = '') {
+  const msg = (errMessage || '').toLowerCase();
+  return (
+    status === 503 ||
+    status === 429 ||
+    msg.includes('503') ||
+    msg.includes('429') ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
+    msg.includes('quota') ||
+    msg.includes('rate limit') ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('resource exhausted') ||
+    msg.includes('unavailable') ||
+    msg.includes('busy')
+  );
+}
+
 async function callGeminiServer(prompt, apiKey) {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
   let lastError = null;
 
   for (const model of models) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.2
-          }
-        })
-      });
+    const maxRetries = 3;
 
-      if (!response.ok) {
-        let errMessage = `HTTP ${response.status} ${response.statusText}`;
-        try {
-          const errData = await response.json();
-          if (errData?.error?.message) errMessage = errData.error.message;
-        } catch (_) {}
-        lastError = new Error(`Gemini API Error (${model}): ${errMessage}`);
-        continue;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      if (attempt > 0) {
+        const backoffMs = Math.pow(2, attempt - 1) * 1000;
+        console.warn(`[Gemini API] Retry attempt ${attempt}/${maxRetries} for ${model} after ${backoffMs}ms due to high demand / rate limit...`);
+        await delay(backoffMs);
       }
 
-      const data = await response.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error('Empty response from Gemini API.');
-      return text;
-    } catch (err) {
-      lastError = err;
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.2
+            }
+          })
+        });
+
+        if (!response.ok) {
+          let errMessage = `HTTP ${response.status} ${response.statusText}`;
+          try {
+            const errData = await response.json();
+            if (errData?.error?.message) errMessage = errData.error.message;
+          } catch (_) {}
+
+          if (isBusyOrRateLimited(response.status, errMessage)) {
+            const busyErr = new Error('Gemini is currently busy, please try again in a moment.');
+            busyErr.isBusy = true;
+            lastError = busyErr;
+
+            if (attempt < maxRetries) {
+              continue;
+            } else {
+              break;
+            }
+          } else {
+            lastError = new Error(`Gemini API Error (${model}): ${errMessage}`);
+            break;
+          }
+        }
+
+        const data = await response.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Empty response from Gemini API.');
+        return text;
+
+      } catch (err) {
+        if (err.isBusy) {
+          lastError = err;
+          if (attempt < maxRetries) continue;
+          break;
+        }
+
+        if (isBusyOrRateLimited(0, err.message)) {
+          const busyErr = new Error('Gemini is currently busy, please try again in a moment.');
+          busyErr.isBusy = true;
+          lastError = busyErr;
+          if (attempt < maxRetries) continue;
+          break;
+        }
+
+        lastError = err;
+        break;
+      }
     }
   }
 
@@ -150,6 +209,9 @@ export default async function handler(req, res) {
     try {
       rawResponse = await callGeminiServer(prompt, apiKey);
     } catch (apiErr) {
+      if (apiErr?.isBusy || apiErr?.message?.includes('currently busy')) {
+        return res.status(503).json({ error: 'Gemini is currently busy, please try again in a moment.' });
+      }
       return res.status(502).json({ error: `Gemini API call failed: ${apiErr.message}` });
     }
 
@@ -163,6 +225,9 @@ export default async function handler(req, res) {
         rawResponse = await callGeminiServer(retryPrompt, apiKey);
         parsedResult = parseAIJson(rawResponse);
       } catch (secondParseErr) {
+        if (secondParseErr?.isBusy || secondParseErr?.message?.includes('currently busy')) {
+          return res.status(503).json({ error: 'Gemini is currently busy, please try again in a moment.' });
+        }
         return res.status(500).json({
           error: 'Failed to parse Gemini response as JSON.',
           details: secondParseErr.message
