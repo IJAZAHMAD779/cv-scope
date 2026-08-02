@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
-import { getCombinedResumeReport, getJDMatch } from '../utils/resumeAI';
+import { getCombinedResumeReport, getJDMatch, getAIFeedback } from '../utils/resumeAI';
 
 // Configure PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
@@ -155,8 +155,7 @@ export default function ResumeUpload() {
       const aiFeedback = await getAIFeedback(extractedText);
       setReport((prev) => {
         if (!prev) {
-          const ruleBased = analyzeResume(extractedText);
-          return { timestamp: new Date().toISOString(), ruleBased, aiFeedback };
+          return { timestamp: new Date().toISOString(), aiFeedback };
         }
         return { ...prev, aiFeedback };
       });
