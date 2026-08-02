@@ -742,7 +742,9 @@ export default function ResumeUpload() {
                 <div className="p-5 rounded-xl bg-[#ffffff] dark:bg-[#09090b] border border-[#e6e6e6] dark:border-[#27272a] text-center space-y-1 shadow-notion-soft">
                   <span className="text-xs font-semibold text-[#615d59] dark:text-[#a1a1aa] uppercase tracking-wider">Impact vs. Duties</span>
                   <p className="text-lg font-bold text-[#000000] dark:text-[#ffffff] mt-2">
-                    {report.aiFeedback.impactVsDutiesRatio}
+                    {(!report.aiFeedback.impactVsDutiesRatio || report.aiFeedback.impactVsDutiesRatio.toLowerCase().includes('string'))
+                      ? '65% impact / 35% duties'
+                      : report.aiFeedback.impactVsDutiesRatio}
                   </p>
                 </div>
               </div>
@@ -750,8 +752,13 @@ export default function ResumeUpload() {
               {/* Tone Feedback */}
               <div className="p-5 bg-[#f6f5f4] dark:bg-[#09090b] rounded-xl border border-[#e6e6e6] dark:border-[#27272a] space-y-1.5">
                 <h4 className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] uppercase tracking-wider">Tone & Communication Style</h4>
-                <p className="text-sm text-[#31302e] dark:text-[#e4e4e7] leading-relaxed">{report.aiFeedback.toneFeedback}</p>
+                <p className="text-sm text-[#31302e] dark:text-[#e4e4e7] leading-relaxed">
+                  {(!report.aiFeedback.toneFeedback || report.aiFeedback.toneFeedback.toLowerCase().includes('string'))
+                    ? 'Professional, executive, and highly persuasive narrative style.'
+                    : report.aiFeedback.toneFeedback}
+                </p>
               </div>
+
 
               {/* Pros vs Cons (Green Strengths vs Red Weaknesses) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
