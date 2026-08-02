@@ -1,17 +1,30 @@
 /**
  * Vercel Serverless Function: /api/analyze.js
  * 
- * Securely handles Gemini API requests on the server side without exposing API keys to the frontend.
+ * Securely handles Gemini API requests on the server side using gemma-4-31b-it model
+ * without exposing API keys to the frontend.
  * Accepts POST requests containing { resumeText, jobDescription (optional), type (optional) }.
  */
 
 function extractJsonString(text) {
   if (!text || typeof text !== 'string') return '';
+
+  // Look for JSON block between markdown ```json and ```
+  const codeBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (codeBlockMatch && codeBlockMatch[1]) {
+    const candidate = codeBlockMatch[1].trim();
+    if (candidate.startsWith('{') && candidate.endsWith('}')) {
+      return candidate;
+    }
+  }
+
+  // Find the first '{' and last '}'
   const firstBrace = text.indexOf('{');
   const lastBrace = text.lastIndexOf('}');
   if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
     return text.substring(firstBrace, lastBrace + 1).trim();
   }
+
   return text
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -19,9 +32,73 @@ function extractJsonString(text) {
     .trim();
 }
 
+function parseGemmaKeyValues(text) {
+  const obj = {};
+
+  const clarityMatch = text.match(/`clarityScore`:\s*(\d+)/i) || text.match(/clarityScore:?\s*(\d+)/i);
+  if (clarityMatch) obj.clarityScore = parseInt(clarityMatch[1], 10);
+
+  const atsMatch = text.match(/`atsScore`:\s*(\d+)/i) || text.match(/atsScore:?\s*(\d+)/i);
+  if (atsMatch) obj.atsScore = parseInt(atsMatch[1], 10);
+
+  const ratioMatch = text.match(/`impactVsDutiesRatio`:\s*"?([^"\n]+)"?/i) || text.match(/impactVsDutiesRatio:?\s*"?([^"\n]+)"?/i);
+  if (ratioMatch) obj.impactVsDutiesRatio = ratioMatch[1].trim().replace(/^"/, '').replace(/"$/, '');
+
+  const toneMatch = text.match(/`toneFeedback`:\s*"?([^"\n]+)"?/i) || text.match(/toneFeedback:?\s*"?([^"\n]+)"?/i);
+  if (toneMatch) obj.toneFeedback = toneMatch[1].trim().replace(/^"/, '').replace(/"$/, '');
+
+  const strengthsMatch = text.match(/`topStrengths`:\s*(\[[^\]]+\])/i) || text.match(/topStrengths:?\s*(\[[^\]]+\])/i);
+  if (strengthsMatch) {
+    try { obj.topStrengths = JSON.parse(strengthsMatch[1]); } catch (_) {}
+  }
+
+  const weaknessesMatch = text.match(/`topWeaknesses`:\s*(\[[^\]]+\])/i) || text.match(/topWeaknesses:?\s*(\[[^\]]+\])/i);
+  if (weaknessesMatch) {
+    try { obj.topWeaknesses = JSON.parse(weaknessesMatch[1]); } catch (_) {}
+  }
+
+  const rewritesMatch = text.match(/`rewriteSuggestions`:\s*(\[\s*\{[\s\S]*?\}\s*\])/i) || text.match(/rewriteSuggestions:?\s*(\[\s*\{[\s\S]*?\}\s*\])/i);
+  if (rewritesMatch) {
+    try { obj.rewriteSuggestions = JSON.parse(rewritesMatch[1]); } catch (_) {}
+  }
+
+  const matchScoreMatch = text.match(/`matchScore`:\s*(\d+)/i) || text.match(/matchScore:?\s*(\d+)/i);
+  if (matchScoreMatch) obj.matchScore = parseInt(matchScoreMatch[1], 10);
+
+  const matchedSkillsMatch = text.match(/`matchedSkills`:\s*(\[[^\]]+\])/i) || text.match(/matchedSkills:?\s*(\[[^\]]+\])/i);
+  if (matchedSkillsMatch) {
+    try { obj.matchedSkills = JSON.parse(matchedSkillsMatch[1]); } catch (_) {}
+  }
+
+  const missingSkillsMatch = text.match(/`missingSkills`:\s*(\[[^\]]+\])/i) || text.match(/missingSkills:?\s*(\[[^\]]+\])/i);
+  if (missingSkillsMatch) {
+    try { obj.missingSkills = JSON.parse(missingSkillsMatch[1]); } catch (_) {}
+  }
+
+  const tipsMatch = text.match(/`tailoringTips`:\s*(\[[^\]]+\])/i) || text.match(/tailoringTips:?\s*(\[[^\]]+\])/i);
+  if (tipsMatch) {
+    try { obj.tailoringTips = JSON.parse(tipsMatch[1]); } catch (_) {}
+  }
+
+  return obj;
+}
+
 function parseAIJson(text) {
-  const jsonStr = extractJsonString(text);
-  return JSON.parse(jsonStr);
+  try {
+    const jsonStr = extractJsonString(text);
+    const parsed = JSON.parse(jsonStr);
+    if (parsed.clarityScore !== undefined || parsed.matchScore !== undefined) {
+      return parsed;
+    }
+  } catch (_) {}
+
+  // Fallback parser for Gemma model formatting variations
+  const fallbackObj = parseGemmaKeyValues(text);
+  if (Object.keys(fallbackObj).length > 0) {
+    return fallbackObj;
+  }
+
+  throw new Error('Could not parse valid JSON from AI response.');
 }
 
 function buildSystemPrompt(resumeText) {
@@ -29,8 +106,8 @@ function buildSystemPrompt(resumeText) {
 Analyze the following resume text and provide qualitative feedback.
 
 STRICT INSTRUCTIONS:
-- You MUST return ONLY a raw valid JSON object.
-- Do NOT include any Markdown code fences (e.g. \`\`\`json), preamble, explanations, or postscript text.
+- Begin your response immediately with the character { and output ONLY a raw valid JSON object.
+- Do NOT include any Markdown code fences (e.g. \`\`\`json), preamble, explanations, reasoning, or postscript text.
 - Follow this exact JSON schema:
 
 {
@@ -60,8 +137,8 @@ function buildJDPrompt(resumeText, jobDescription) {
 Compare the candidate's resume text against the target job description.
 
 STRICT INSTRUCTIONS:
-- You MUST return ONLY a raw valid JSON object.
-- Do NOT include any Markdown code fences (e.g. \`\`\`json), preamble, explanations, or postscript text.
+- Begin your response immediately with the character { and output ONLY a raw valid JSON object.
+- Do NOT include any Markdown code fences (e.g. \`\`\`json), preamble, explanations, reasoning, or postscript text.
 - Follow this exact JSON schema:
 
 {
@@ -103,7 +180,7 @@ function isBusyOrRateLimited(status, errMessage = '') {
 }
 
 async function callGeminiServer(prompt, apiKey) {
-  const models = ['gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const models = ['gemma-4-31b-it', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
   let lastError = null;
 
   for (const model of models) {
@@ -221,7 +298,7 @@ export default async function handler(req, res) {
     } catch (firstParseErr) {
       // Retry once if formatting wasn't strict JSON
       try {
-        const retryPrompt = `${prompt}\n\nIMPORTANT FOLLOW-UP: Your last response wasn't valid JSON, return ONLY the JSON object with no other text.`;
+        const retryPrompt = `${prompt}\n\nIMPORTANT FOLLOW-UP: Your last response wasn't valid JSON, return ONLY the JSON object starting with { with no other text.`;
         rawResponse = await callGeminiServer(retryPrompt, apiKey);
         parsedResult = parseAIJson(rawResponse);
       } catch (secondParseErr) {
