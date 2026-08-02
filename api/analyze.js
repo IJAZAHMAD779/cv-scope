@@ -129,7 +129,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed. Please send a POST request.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return res.status(500).json({ error: 'Server configuration error: GEMINI_API_KEY environment variable is missing.' });
   }
