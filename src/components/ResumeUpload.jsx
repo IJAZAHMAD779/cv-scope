@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
 import { getCombinedResumeReport, getJDMatch, getAIFeedback } from '../utils/resumeAI';
@@ -105,6 +105,7 @@ export default function ResumeUpload() {
       
       // Call combined rule + AI evaluation
       const combinedReport = await getCombinedResumeReport(trimmedText);
+      console.log('[ResumeUpload] Raw parsed JSON response from Gemini:', combinedReport.aiFeedback);
       setReport(combinedReport);
 
     } catch (err) {
@@ -131,6 +132,7 @@ export default function ResumeUpload() {
     setJdLoading(true);
     try {
       const matchResult = await getJDMatch(extractedText, jobDescription);
+      console.log('[ResumeUpload] Raw parsed JD match JSON response from Gemini:', matchResult);
       if (matchResult?.error) {
         setJdError(matchResult.message || 'Failed to compare job description.');
       } else {
@@ -153,6 +155,7 @@ export default function ResumeUpload() {
 
     try {
       const aiFeedback = await getAIFeedback(extractedText);
+      console.log('[ResumeUpload] Raw parsed JSON response from Gemini (retry):', aiFeedback);
       setReport((prev) => {
         if (!prev) {
           return { timestamp: new Date().toISOString(), aiFeedback };

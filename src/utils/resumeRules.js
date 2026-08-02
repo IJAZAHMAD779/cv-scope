@@ -117,7 +117,7 @@ export function analyzeResume(text) {
   const totalBullets = bulletChunks.length;
 
   // Regex to detect numbers/metrics in bullet points (e.g. 50%, $10k, 100+, 200)
-  const metricRegex = /\d+(?:[\.,]\d+)?%?|\$\d+(?:[\.,]\d+)?[kKmMbB]?|\b\d+\b/;
+  const metricRegex = /\d+(?:[.,]\d+)?%?|\$\d+(?:[.,]\d+)?[kKmMbB]?|\b\d+\b/;
   let quantifiedBullets = 0;
 
   bulletChunks.forEach((chunk) => {

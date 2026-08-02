@@ -1,3 +1,5 @@
+/* global process */
+
 /**
  * Vercel Serverless Function: /api/analyze.js
  * 
@@ -35,49 +37,49 @@ function extractJsonString(text) {
 function parseGemmaKeyValues(text) {
   const obj = {};
 
-  const clarityMatch = text.match(/`clarityScore`:\s*(\d+)/i) || text.match(/clarityScore:?\s*(\d+)/i);
+  const clarityMatch = text.match(/`clarityScore`:\s*(\d+)/i) || text.match(/clarityScore:?\s*(\d+)/i) || text.match(/clarity_score:?\s*(\d+)/i);
   if (clarityMatch) obj.clarityScore = parseInt(clarityMatch[1], 10);
 
-  const atsMatch = text.match(/`atsScore`:\s*(\d+)/i) || text.match(/atsScore:?\s*(\d+)/i);
+  const atsMatch = text.match(/`atsScore`:\s*(\d+)/i) || text.match(/atsScore:?\s*(\d+)/i) || text.match(/ats_score:?\s*(\d+)/i);
   if (atsMatch) obj.atsScore = parseInt(atsMatch[1], 10);
 
-  const ratioMatch = text.match(/`impactVsDutiesRatio`:\s*"?([^"\n]+)"?/i) || text.match(/impactVsDutiesRatio:?\s*"?([^"\n]+)"?/i);
+  const ratioMatch = text.match(/`impactVsDutiesRatio`:\s*"?([^"\n]+)"?/i) || text.match(/impactVsDutiesRatio:?\s*"?([^"\n]+)"?/i) || text.match(/impact_vs_duties_ratio:?\s*"?([^"\n]+)"?/i);
   if (ratioMatch) obj.impactVsDutiesRatio = ratioMatch[1].trim().replace(/^"/, '').replace(/"$/, '');
 
-  const toneMatch = text.match(/`toneFeedback`:\s*"?([^"\n]+)"?/i) || text.match(/toneFeedback:?\s*"?([^"\n]+)"?/i);
+  const toneMatch = text.match(/`toneFeedback`:\s*"?([^"\n]+)"?/i) || text.match(/toneFeedback:?\s*"?([^"\n]+)"?/i) || text.match(/tone_feedback:?\s*"?([^"\n]+)"?/i);
   if (toneMatch) obj.toneFeedback = toneMatch[1].trim().replace(/^"/, '').replace(/"$/, '');
 
-  const strengthsMatch = text.match(/`topStrengths`:\s*(\[[^\]]+\])/i) || text.match(/topStrengths:?\s*(\[[^\]]+\])/i);
+  const strengthsMatch = text.match(/`topStrengths`:\s*(\[[^\]]+\])/i) || text.match(/topStrengths:?\s*(\[[^\]]+\])/i) || text.match(/top_strengths:?\s*(\[[^\]]+\])/i);
   if (strengthsMatch) {
-    try { obj.topStrengths = JSON.parse(strengthsMatch[1]); } catch (_) {}
+    try { obj.topStrengths = JSON.parse(strengthsMatch[1]); } catch (err) { void err; }
   }
 
-  const weaknessesMatch = text.match(/`topWeaknesses`:\s*(\[[^\]]+\])/i) || text.match(/topWeaknesses:?\s*(\[[^\]]+\])/i);
+  const weaknessesMatch = text.match(/`topWeaknesses`:\s*(\[[^\]]+\])/i) || text.match(/topWeaknesses:?\s*(\[[^\]]+\])/i) || text.match(/top_weaknesses:?\s*(\[[^\]]+\])/i);
   if (weaknessesMatch) {
-    try { obj.topWeaknesses = JSON.parse(weaknessesMatch[1]); } catch (_) {}
+    try { obj.topWeaknesses = JSON.parse(weaknessesMatch[1]); } catch (err) { void err; }
   }
 
-  const rewritesMatch = text.match(/`rewriteSuggestions`:\s*(\[\s*\{[\s\S]*?\}\s*\])/i) || text.match(/rewriteSuggestions:?\s*(\[\s*\{[\s\S]*?\}\s*\])/i);
+  const rewritesMatch = text.match(/`rewriteSuggestions`:\s*(\[\s*\{[\s\S]*?\}\s*\])/i) || text.match(/rewriteSuggestions:?\s*(\[\s*\{[\s\S]*?\}\s*\])/i) || text.match(/rewrite_suggestions:?\s*(\[\s*\{[\s\S]*?\}\s*\])/i);
   if (rewritesMatch) {
-    try { obj.rewriteSuggestions = JSON.parse(rewritesMatch[1]); } catch (_) {}
+    try { obj.rewriteSuggestions = JSON.parse(rewritesMatch[1]); } catch (err) { void err; }
   }
 
-  const matchScoreMatch = text.match(/`matchScore`:\s*(\d+)/i) || text.match(/matchScore:?\s*(\d+)/i);
+  const matchScoreMatch = text.match(/`matchScore`:\s*(\d+)/i) || text.match(/matchScore:?\s*(\d+)/i) || text.match(/match_score:?\s*(\d+)/i);
   if (matchScoreMatch) obj.matchScore = parseInt(matchScoreMatch[1], 10);
 
-  const matchedSkillsMatch = text.match(/`matchedSkills`:\s*(\[[^\]]+\])/i) || text.match(/matchedSkills:?\s*(\[[^\]]+\])/i);
+  const matchedSkillsMatch = text.match(/`matchedSkills`:\s*(\[[^\]]+\])/i) || text.match(/matchedSkills:?\s*(\[[^\]]+\])/i) || text.match(/matched_skills:?\s*(\[[^\]]+\])/i);
   if (matchedSkillsMatch) {
-    try { obj.matchedSkills = JSON.parse(matchedSkillsMatch[1]); } catch (_) {}
+    try { obj.matchedSkills = JSON.parse(matchedSkillsMatch[1]); } catch (err) { void err; }
   }
 
-  const missingSkillsMatch = text.match(/`missingSkills`:\s*(\[[^\]]+\])/i) || text.match(/missingSkills:?\s*(\[[^\]]+\])/i);
+  const missingSkillsMatch = text.match(/`missingSkills`:\s*(\[[^\]]+\])/i) || text.match(/missingSkills:?\s*(\[[^\]]+\])/i) || text.match(/missing_skills:?\s*(\[[^\]]+\])/i);
   if (missingSkillsMatch) {
-    try { obj.missingSkills = JSON.parse(missingSkillsMatch[1]); } catch (_) {}
+    try { obj.missingSkills = JSON.parse(missingSkillsMatch[1]); } catch (err) { void err; }
   }
 
-  const tipsMatch = text.match(/`tailoringTips`:\s*(\[[^\]]+\])/i) || text.match(/tailoringTips:?\s*(\[[^\]]+\])/i);
+  const tipsMatch = text.match(/`tailoringTips`:\s*(\[[^\]]+\])/i) || text.match(/tailoringTips:?\s*(\[[^\]]+\])/i) || text.match(/tailoring_tips:?\s*(\[[^\]]+\])/i);
   if (tipsMatch) {
-    try { obj.tailoringTips = JSON.parse(tipsMatch[1]); } catch (_) {}
+    try { obj.tailoringTips = JSON.parse(tipsMatch[1]); } catch (err) { void err; }
   }
 
   return obj;
@@ -86,11 +88,32 @@ function parseGemmaKeyValues(text) {
 function parseAIJson(text) {
   try {
     const jsonStr = extractJsonString(text);
-    const parsed = JSON.parse(jsonStr);
-    if (parsed.clarityScore !== undefined || parsed.matchScore !== undefined) {
+    const rawParsed = JSON.parse(jsonStr);
+    
+    // Normalize keys to camelCase if Gemini returned snake_case or variant keys
+    const parsed = {
+      ...rawParsed,
+      clarityScore: rawParsed.clarityScore ?? rawParsed.clarity_score ?? rawParsed.clarity,
+      atsScore: rawParsed.atsScore ?? rawParsed.ats_score ?? rawParsed.ats,
+      impactVsDutiesRatio: rawParsed.impactVsDutiesRatio ?? rawParsed.impact_vs_duties_ratio ?? rawParsed.impact_vs_duties ?? rawParsed.impactVsDuties,
+      toneFeedback: rawParsed.toneFeedback ?? rawParsed.tone_feedback ?? rawParsed.tone ?? rawParsed.tone_analysis,
+      topStrengths: rawParsed.topStrengths ?? rawParsed.top_strengths ?? rawParsed.strengths,
+      topWeaknesses: rawParsed.topWeaknesses ?? rawParsed.top_weaknesses ?? rawParsed.weaknesses,
+      rewriteSuggestions: (rawParsed.rewriteSuggestions ?? rawParsed.rewrite_suggestions ?? rawParsed.bullet_rewrites ?? []).map((item) => ({
+        original: item.original ?? item.original_bullet ?? item.before ?? item.bullet,
+        improved: item.improved ?? item.improved_bullet ?? item.after ?? item.rewrite,
+        reason: item.reason ?? item.explanation ?? item.why
+      })),
+      matchScore: rawParsed.matchScore ?? rawParsed.match_score,
+      matchedSkills: rawParsed.matchedSkills ?? rawParsed.matched_skills,
+      missingSkills: rawParsed.missingSkills ?? rawParsed.missing_skills,
+      tailoringTips: rawParsed.tailoringTips ?? rawParsed.tailoring_tips
+    };
+
+    if (parsed.clarityScore !== undefined || parsed.matchScore !== undefined || parsed.toneFeedback !== undefined) {
       return parsed;
     }
-  } catch (_) {}
+  } catch (err) { void err; }
 
   // Fallback parser for Gemma model formatting variations
   const fallbackObj = parseGemmaKeyValues(text);
@@ -108,6 +131,7 @@ Analyze the following resume text and provide qualitative feedback.
 STRICT INSTRUCTIONS:
 - Begin your response immediately with the character { and output ONLY a raw valid JSON object.
 - Do NOT include any Markdown code fences (e.g. \`\`\`json), preamble, explanations, reasoning, or postscript text.
+- Return ONLY real analysis values, never return the schema template or placeholder text like the word 'string' — every field must contain your actual generated feedback based on the resume provided.
 - Follow this exact JSON schema:
 
 {
@@ -139,6 +163,7 @@ Compare the candidate's resume text against the target job description.
 STRICT INSTRUCTIONS:
 - Begin your response immediately with the character { and output ONLY a raw valid JSON object.
 - Do NOT include any Markdown code fences (e.g. \`\`\`json), preamble, explanations, reasoning, or postscript text.
+- Return ONLY real analysis values, never return the schema template or placeholder text like the word 'string' — every field must contain your actual generated feedback based on the resume provided.
 - Follow this exact JSON schema:
 
 {
@@ -212,7 +237,7 @@ async function callGeminiServer(prompt, apiKey) {
           try {
             const errData = await response.json();
             if (errData?.error?.message) errMessage = errData.error.message;
-          } catch (_) {}
+          } catch (err) { void err; }
 
           if (isBusyOrRateLimited(response.status, errMessage)) {
             const busyErr = new Error('Gemini is currently busy, please try again in a moment.');
@@ -298,7 +323,7 @@ export default async function handler(req, res) {
     } catch (firstParseErr) {
       // Retry once if formatting wasn't strict JSON
       try {
-        const retryPrompt = `${prompt}\n\nIMPORTANT FOLLOW-UP: Your last response wasn't valid JSON, return ONLY the JSON object starting with { with no other text.`;
+        const retryPrompt = `${prompt}\n\nIMPORTANT FOLLOW-UP: Your last response wasn't valid JSON (${firstParseErr.message}), return ONLY the JSON object starting with { with no other text.`;
         rawResponse = await callGeminiServer(retryPrompt, apiKey);
         parsedResult = parseAIJson(rawResponse);
       } catch (secondParseErr) {
@@ -318,3 +343,4 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: error.message || 'Internal Server Error' });
   }
 }
+
