@@ -83,7 +83,7 @@ ${resumeText}
 }
 
 async function callGeminiServer(prompt, apiKey) {
-  const models = ['gemini-flash-latest', 'gemini-2.0-flash', 'gemini-1.5-pro'];
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
   let lastError = null;
 
   for (const model of models) {
