@@ -240,7 +240,7 @@ async function callGeminiServer(prompt, apiKey) {
           } catch (err) { void err; }
 
           if (isBusyOrRateLimited(response.status, errMessage)) {
-            const busyErr = new Error('Gemini is currently busy, please try again in a moment.');
+            const busyErr = new Error('AI service is currently busy, please try again in a moment.');
             busyErr.isBusy = true;
             lastError = busyErr;
 
@@ -268,7 +268,7 @@ async function callGeminiServer(prompt, apiKey) {
         }
 
         if (isBusyOrRateLimited(0, err.message)) {
-          const busyErr = new Error('Gemini is currently busy, please try again in a moment.');
+          const busyErr = new Error('AI service is currently busy, please try again in a moment.');
           busyErr.isBusy = true;
           lastError = busyErr;
           if (attempt < maxRetries) continue;
@@ -312,9 +312,9 @@ export default async function handler(req, res) {
       rawResponse = await callGeminiServer(prompt, apiKey);
     } catch (apiErr) {
       if (apiErr?.isBusy || apiErr?.message?.includes('currently busy')) {
-        return res.status(503).json({ error: 'Gemini is currently busy, please try again in a moment.' });
+        return res.status(503).json({ error: 'AI service is currently busy, please try again in a moment.' });
       }
-      return res.status(502).json({ error: `Gemini API call failed: ${apiErr.message}` });
+      return res.status(502).json({ error: `AI service call failed: ${apiErr.message}` });
     }
 
     let parsedResult;
@@ -328,10 +328,10 @@ export default async function handler(req, res) {
         parsedResult = parseAIJson(rawResponse);
       } catch (secondParseErr) {
         if (secondParseErr?.isBusy || secondParseErr?.message?.includes('currently busy')) {
-          return res.status(503).json({ error: 'Gemini is currently busy, please try again in a moment.' });
+          return res.status(503).json({ error: 'AI service is currently busy, please try again in a moment.' });
         }
         return res.status(500).json({
-          error: 'Failed to parse Gemini response as JSON.',
+          error: 'Failed to parse AI response as JSON.',
           details: secondParseErr.message
         });
       }
