@@ -144,6 +144,37 @@ export default function ResumeUpload() {
     }
   };
 
+  // Retry AI Feedback without re-extracting text
+  const handleRetryAIFeedback = async () => {
+    if (!extractedText) return;
+    setError('');
+    setLoading(true);
+    setLoadingMessage('Retrying Gemini AI Analysis...');
+
+    try {
+      const aiFeedback = await getAIFeedback(extractedText);
+      setReport((prev) => {
+        if (!prev) {
+          const ruleBased = analyzeResume(extractedText);
+          return { timestamp: new Date().toISOString(), ruleBased, aiFeedback };
+        }
+        return { ...prev, aiFeedback };
+      });
+    } catch (err) {
+      console.error('Retry AI feedback error:', err);
+      setReport((prev) => ({
+        ...(prev || {}),
+        aiFeedback: {
+          error: true,
+          message: err.message || 'Failed to fetch AI feedback.',
+        },
+      }));
+    } finally {
+      setLoading(false);
+      setLoadingMessage('');
+    }
+  };
+
   // Drag and Drop handlers
   const handleDragOver = (e) => {
     e.preventDefault();
@@ -281,21 +312,35 @@ export default function ResumeUpload() {
 
       {/* Error Message */}
       {error && (
-        <div className="flex items-start space-x-3 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/50 rounded-lg text-red-700 dark:text-red-300">
-          <svg
-            className="w-5 h-5 text-red-500 shrink-0 mt-0.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          <div className="flex-1 text-sm font-medium">{error}</div>
+        <div className="flex items-center justify-between p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/50 rounded-lg text-red-700 dark:text-red-300">
+          <div className="flex items-start space-x-3 flex-1">
+            <svg
+              className="w-5 h-5 text-red-500 shrink-0 mt-0.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <div className="flex-1 text-sm font-medium">{error}</div>
+          </div>
+          {extractedText && (
+            <button
+              onClick={handleRetryAIFeedback}
+              disabled={loading}
+              className="ml-3 px-3 py-1.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Retry</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -381,11 +426,25 @@ export default function ResumeUpload() {
 
         {/* JD Matching Error */}
         {jdError && (
-          <div className="flex items-start space-x-3 p-3.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/50 rounded-lg text-red-700 dark:text-red-300 text-xs font-medium">
-            <svg className="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <div>{jdError}</div>
+          <div className="flex items-center justify-between p-3.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/50 rounded-lg text-red-700 dark:text-red-300 text-xs font-medium">
+            <div className="flex items-start space-x-3 flex-1">
+              <svg className="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>{jdError}</div>
+            </div>
+            {extractedText && (
+              <button
+                onClick={handleCompareJD}
+                disabled={jdLoading}
+                className="ml-3 px-3 py-1.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Retry</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -676,9 +735,23 @@ export default function ResumeUpload() {
 
           {/* AI Error Fallback if AI call failed */}
           {report.aiFeedback?.error && (
-            <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl text-amber-800 dark:text-amber-200 text-xs">
-              <span className="font-bold block mb-1">AI Evaluation Note:</span>
-              {report.aiFeedback.message || 'Could not fetch AI feedback.'}
+            <div className="flex items-center justify-between p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl text-amber-800 dark:text-amber-200 text-xs">
+              <div className="flex-1">
+                <span className="font-bold block mb-1">AI Evaluation Note:</span>
+                {report.aiFeedback.message || 'Could not fetch AI feedback.'}
+              </div>
+              {extractedText && (
+                <button
+                  onClick={handleRetryAIFeedback}
+                  disabled={loading}
+                  className="ml-4 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-semibold rounded-lg shadow-sm transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  <span>Retry AI Analysis</span>
+                </button>
+              )}
             </div>
           )}
         </div>
