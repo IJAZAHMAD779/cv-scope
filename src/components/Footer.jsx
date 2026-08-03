@@ -47,9 +47,17 @@ export default function Footer({ onNavigate }) {
           </a>
         </nav>
 
-        {/* Copyright */}
-        <div className="text-xs text-[#a39e98] dark:text-[#71717a]">
-          © 2026 CV Scope. All rights reserved.
+        {/* Developer Credit & Support Info */}
+        <div className="flex flex-col items-center md:items-end text-xs text-[#615d59] dark:text-[#a1a1aa] space-y-1">
+          <div>
+            Developed by <span className="font-semibold text-[#000000] dark:text-[#ffffff]">Ijaz Ahmad</span>
+          </div>
+          <div>
+            Support: <a href="mailto:ijaz.meta@gamil.com" className="text-[#000000] dark:text-[#ffffff] underline font-medium hover:opacity-80 transition-opacity">ijaz.meta@gamil.com</a>
+          </div>
+          <div className="text-[11px] text-[#a39e98] dark:text-[#71717a] pt-1">
+            © 2026 CV Scope. All rights reserved.
+          </div>
         </div>
       </div>
     </footer>

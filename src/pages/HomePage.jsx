@@ -58,9 +58,9 @@ function TypingEffect() {
   }, [charIndex, isDeleting, phraseIndex]);
 
   return (
-    <span className="text-[#000000] dark:text-[#ffffff] border-b-2 border-[#000000] dark:border-[#ffffff] pb-0.5 inline-block">
-      {TYPING_PHRASES[phraseIndex].substring(0, charIndex)}
-      <span className="animate-pulse ml-0.5 font-normal">|</span>
+    <span className="inline-flex items-center bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] px-3.5 py-1.5 rounded-xl font-mono text-lg sm:text-2xl font-normal shadow-notion-soft">
+      <span>{TYPING_PHRASES[phraseIndex].substring(0, charIndex)}</span>
+      <span className="animate-pulse ml-1 font-bold text-[#ffffff] dark:text-[#000000]">|</span>
     </span>
   );
 }
@@ -98,83 +98,109 @@ export default function HomePage({ onNavigate }) {
 
   return (
     <div className="space-y-16 md:space-y-24 pb-16">
-      {/* 1. HERO SECTION */}
-      <section className="relative pt-8 md:pt-16 px-4">
-        <div className="max-w-4xl mx-auto text-center space-y-6">
-          {/* Eyebrow Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ffffff] dark:bg-[#18181b] border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft">
-            <Sparkles className="w-3.5 h-3.5 text-[#000000] dark:text-[#ffffff]" />
-            <span className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] tracking-wide uppercase">
-              AI Resume & Job Matcher
-            </span>
-          </div>
+      {/* 1. CREATIVE & EYE-CATCHING HERO SECTION */}
+      <section className="relative pt-10 md:pt-20 px-4 overflow-hidden">
+        {/* Subtle Ambient Grid Background Pattern */}
+        <div className="absolute inset-0 bg-[radial-gradient(#e6e6e6_1px,transparent_1px)] [background-size:24px_24px] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] opacity-60 pointer-events-none"></div>
 
-          {/* Headline with Typing Effect */}
-          <h1 className="font-display-1 text-[#000000] dark:text-[#ffffff] tracking-tight max-w-3xl mx-auto min-h-[140px] sm:min-h-[160px] flex flex-col justify-center items-center">
-            <span>Know exactly why your resume gets rejected —</span>
-            <div className="mt-2 text-3xl sm:text-5xl font-bold">
+        <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
+
+          {/* Extraordinary Display Headline with Contrast Serif & Dynamic Type Box */}
+          <div className="space-y-4">
+            <h1 className="font-display-1 text-[#000000] dark:text-[#ffffff] tracking-tight max-w-3xl mx-auto leading-tight">
+              Know why your resume gets <br className="hidden sm:block" />
+              <span className="font-serif italic font-light text-4xl sm:text-6xl text-[#31302e] dark:text-[#e4e4e7] underline decoration-1 underline-offset-8">
+                rejected by ATS filters
+              </span>
+            </h1>
+
+            <div className="pt-2 min-h-[64px] flex items-center justify-center">
               <TypingEffect />
             </div>
-          </h1>
+          </div>
 
           {/* Subheadline */}
-          <p className="font-body-md text-[#31302e] dark:text-[#a1a1aa] max-w-2xl mx-auto text-base sm:text-lg">
-            AI analyzes your resume against real hiring and ATS criteria. Get an instant score, bullet rewrites, and job match feedback in seconds.
+          <p className="font-body-md text-[#615d59] dark:text-[#a1a1aa] max-w-2xl mx-auto text-base sm:text-lg leading-relaxed">
+            AI audits your resume against real recruiter criteria. Uncover formatting glitches, weak bullet points, and keyword gaps in seconds.
           </p>
 
-          {/* Hero CTA Button (Pure Black & White) */}
-          <div className="pt-2 flex items-center justify-center gap-4">
+          {/* Primary CTA Button Pair */}
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
               href="/analyze"
               onClick={(e) => handleNavClick(e, '/analyze')}
-              className="px-6 py-3.5 rounded-full text-base font-semibold bg-[#000000] hover:bg-[#27272a] dark:bg-[#ffffff] dark:hover:bg-[#e4e4e7] text-[#ffffff] dark:text-[#000000] shadow-notion-soft hover:shadow-notion-elevated transition-all duration-200 flex items-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto px-8 py-4 rounded-full text-base font-bold bg-[#000000] hover:bg-[#27272a] dark:bg-[#ffffff] dark:hover:bg-[#e4e4e7] text-[#ffffff] dark:text-[#000000] shadow-notion-elevated hover:shadow-notion-soft transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-95 group"
             >
-              <span>Try Now</span>
-              <ArrowRight className="w-5 h-5" />
+              <span>Analyze Your Resume Now</span>
+              <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+            </a>
+
+            <a
+              href="#how-it-works"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="w-full sm:w-auto px-6 py-4 rounded-full text-sm font-semibold bg-[#ffffff] dark:bg-[#18181b] text-[#000000] dark:text-[#ffffff] border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft hover:bg-[#f6f5f4] dark:hover:bg-[#27272a] transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>See How It Works</span>
             </a>
           </div>
 
-          {/* Realistic App Output Visual Preview Mock */}
-          <div className="pt-8 max-w-3xl mx-auto">
-            <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-elevated p-6 text-left space-y-6">
-              {/* Header Bar */}
+          {/* Interactive Output Visual Preview Mock */}
+          <div className="pt-10 max-w-3xl mx-auto">
+            <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-2xl border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-elevated p-6 text-left space-y-6 transform hover:-translate-y-1 transition-all duration-300">
+              {/* Window Header Bar */}
               <div className="flex items-center justify-between border-b border-[#e6e6e6] dark:border-[#27272a] pb-4">
                 <div className="flex items-center space-x-3">
-                  <div className="w-3 h-3 rounded-full bg-[#000000] dark:bg-[#ffffff]"></div>
-                  <div className="w-3 h-3 rounded-full bg-[#615d59] dark:text-[#a1a1aa]"></div>
-                  <div className="w-3 h-3 rounded-full bg-[#e6e6e6] dark:bg-[#27272a]"></div>
-                  <span className="text-xs font-semibold text-[#615d59] dark:text-[#a1a1aa] pl-2">Sample Analysis Output</span>
+                  <div className="flex items-center space-x-1.5">
+                    <div className="w-3 h-3 rounded-full bg-[#000000] dark:bg-[#ffffff]"></div>
+                    <div className="w-3 h-3 rounded-full bg-[#615d59]"></div>
+                    <div className="w-3 h-3 rounded-full bg-[#e6e6e6] dark:bg-[#27272a]"></div>
+                  </div>
+                  <span className="text-xs font-semibold text-[#615d59] dark:text-[#a1a1aa] pl-2 font-mono">
+                    live_analysis_report.json
+                  </span>
                 </div>
-                <span className="text-xs font-medium text-[#000000] dark:text-[#ffffff] bg-[#f6f5f4] dark:bg-[#27272a] px-3 py-1 rounded-full border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  High ATS Compatibility
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] bg-[#f6f5f4] dark:bg-[#27272a] px-3 py-1 rounded-full border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    ATS Ready
+                  </span>
+                </div>
               </div>
 
               {/* Sample Metrics Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-[#f6f5f4] dark:bg-[#09090b] p-4 rounded-lg border border-[#e6e6e6] dark:border-[#27272a]">
-                  <span className="text-xs text-[#615d59] dark:text-[#a1a1aa]">ATS Readability Score</span>
-                  <div className="text-2xl font-bold text-[#000000] dark:text-[#ffffff] mt-1">8.5 / 10</div>
+                <div className="bg-[#f6f5f4] dark:bg-[#09090b] p-4 rounded-xl border border-[#e6e6e6] dark:border-[#27272a] space-y-1">
+                  <span className="text-xs text-[#615d59] dark:text-[#a1a1aa] font-medium">ATS Readability</span>
+                  <div className="text-2xl font-bold text-[#000000] dark:text-[#ffffff]">8.5 / 10</div>
                 </div>
-                <div className="bg-[#f6f5f4] dark:bg-[#09090b] p-4 rounded-lg border border-[#e6e6e6] dark:border-[#27272a]">
-                  <span className="text-xs text-[#615d59] dark:text-[#a1a1aa]">Clarity & Structure</span>
-                  <div className="text-2xl font-bold text-[#000000] dark:text-[#ffffff] mt-1">9.0 / 10</div>
+                <div className="bg-[#f6f5f4] dark:bg-[#09090b] p-4 rounded-xl border border-[#e6e6e6] dark:border-[#27272a] space-y-1">
+                  <span className="text-xs text-[#615d59] dark:text-[#a1a1aa] font-medium">Clarity Score</span>
+                  <div className="text-2xl font-bold text-[#000000] dark:text-[#ffffff]">9.0 / 10</div>
                 </div>
-                <div className="bg-[#f6f5f4] dark:bg-[#09090b] p-4 rounded-lg border border-[#e6e6e6] dark:border-[#27272a]">
-                  <span className="text-xs text-[#615d59] dark:text-[#a1a1aa]">Impact vs. Duties</span>
-                  <div className="text-sm font-bold text-[#000000] dark:text-[#ffffff] mt-2">65% Impact / 35% Duties</div>
+                <div className="bg-[#f6f5f4] dark:bg-[#09090b] p-4 rounded-xl border border-[#e6e6e6] dark:border-[#27272a] space-y-1">
+                  <span className="text-xs text-[#615d59] dark:text-[#a1a1aa] font-medium">Impact vs. Duties</span>
+                  <div className="text-sm font-bold text-[#000000] dark:text-[#ffffff]">65% Impact / 35% Duties</div>
                 </div>
               </div>
 
-              {/* Sample Rewrite Block */}
-              <div className="bg-[#f6f5f4] dark:bg-[#09090b] p-4 rounded-lg border border-[#e6e6e6] dark:border-[#27272a] space-y-2">
+              {/* Sample Bullet Rewrite Component */}
+              <div className="bg-[#f6f5f4] dark:bg-[#09090b] p-4 rounded-xl border border-[#e6e6e6] dark:border-[#27272a] space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold text-[#615d59] dark:text-[#a1a1aa]">
-                  <span>AI Bullet Point Rewrite</span>
-                  <span className="text-[#000000] dark:text-[#ffffff] font-bold">Metric Optimized</span>
+                  <span className="flex items-center gap-1.5">
+                    <Edit3 className="w-3.5 h-3.5 text-[#000000] dark:text-[#ffffff]" />
+                    AI Bullet Rewriter
+                  </span>
+                  <span className="text-[#000000] dark:text-[#ffffff] font-bold font-mono">Action Verb Optimized</span>
                 </div>
-                <div className="text-xs text-[#615d59] dark:text-[#71717a] line-through">Before: Managed team software projects and assigned tasks.</div>
-                <div className="text-xs font-medium text-[#000000] dark:text-[#ffffff]">After: Spearheaded 5+ cross-functional software initiatives delivering 35% efficiency gains.</div>
+                <div className="text-xs text-[#615d59] dark:text-[#71717a] line-through pl-2 border-l-2 border-[#e6e6e6] dark:border-[#27272a]">
+                  Before: Managed team software projects and assigned tasks.
+                </div>
+                <div className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] pl-2 border-l-2 border-[#000000] dark:border-[#ffffff]">
+                  After: Spearheaded 5+ cross-functional software initiatives delivering 35% efficiency gains.
+                </div>
               </div>
             </div>
           </div>
@@ -209,7 +235,7 @@ export default function HomePage({ onNavigate }) {
       </section>
 
       {/* 3. HOW IT WORKS */}
-      <section className="px-4 max-w-5xl mx-auto space-y-8">
+      <section id="how-it-works" className="px-4 max-w-5xl mx-auto space-y-8 scroll-mt-24">
         <div className="text-center space-y-2">
           <h2 className="font-heading-1 text-[#000000] dark:text-[#ffffff]">How It Works</h2>
           <p className="font-body-md text-[#615d59] dark:text-[#a1a1aa]">Three simple steps to unlock your resume's full potential.</p>

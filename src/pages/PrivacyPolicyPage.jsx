@@ -103,10 +103,10 @@ export default function PrivacyPolicyPage({ onNavigate }) {
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <Mail className="w-5 h-5 text-[#000000] dark:text-[#ffffff]" />
-            <h2 className="font-heading-3 text-[#000000] dark:text-[#ffffff]">6. Contact Us</h2>
+            <h2 className="font-heading-3 text-[#000000] dark:text-[#ffffff]">6. Contact & Developer Support</h2>
           </div>
           <p>
-            If you have any questions regarding this Privacy Policy or how CV Scope processes document data, feel free to reach out to us at <a href="mailto:support@cvscope.com" className="text-[#000000] dark:text-[#ffffff] underline font-medium">support@cvscope.com</a>.
+            CV Scope is developed and maintained by <strong>Ijaz Ahmad</strong>. If you have any questions, feedback, or support inquiries regarding this tool, please contact us directly at <a href="mailto:ijaz.meta@gamil.com" className="text-[#000000] dark:text-[#ffffff] underline font-medium">ijaz.meta@gamil.com</a>.
           </p>
         </section>
       </div>
