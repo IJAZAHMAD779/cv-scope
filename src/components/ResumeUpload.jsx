@@ -384,7 +384,7 @@ export default function ResumeUpload() {
                 {loading ? 'AI Resume Analysis' : 'Job Description Matcher'}
               </span>
 
-              <h3 className="text-base font-bold text-[#000000] dark:text-[#ffffff] min-h-[48px] flex items-center justify-center transition-all duration-300 leading-snug">
+              <h3 className="text-base font-bold text-[#000000] dark:text-[#ffffff] min-h-12 flex items-center justify-center transition-all duration-300 leading-snug">
                 {loading
                   ? AI_ANALYSIS_MESSAGES[loadingMessageIndex % AI_ANALYSIS_MESSAGES.length]
                   : JD_MATCH_MESSAGES[loadingMessageIndex % JD_MATCH_MESSAGES.length]}
@@ -450,7 +450,7 @@ export default function ResumeUpload() {
             </button>
           </div>
 
-          <pre className="max-h-60 overflow-y-auto p-4 bg-[#f6f5f4] dark:bg-[#09090b] text-[#31302e] dark:text-[#e4e4e7] font-mono text-xs leading-relaxed rounded-md border border-[#e6e6e6] dark:border-[#27272a] whitespace-pre-wrap break-words">
+          <pre className="max-h-60 overflow-y-auto p-4 bg-[#f6f5f4] dark:bg-[#09090b] text-[#31302e] dark:text-[#e4e4e7] font-mono text-xs leading-relaxed rounded-md border border-[#e6e6e6] dark:border-[#27272a] whitespace-pre-wrap wrap-break-word">
             {extractedText}
           </pre>
         </div>
