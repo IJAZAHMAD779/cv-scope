@@ -51,6 +51,7 @@ export default function PrivacyPolicyPage({ onNavigate }) {
           <ul className="list-disc pl-6 space-y-2 text-[#615d59] dark:text-[#a1a1aa]">
             <li><strong>Resume Documents:</strong> Text extracted from uploaded PDF (.pdf) or Microsoft Word (.docx) files.</li>
             <li><strong>Job Description Text:</strong> Optional job posting text pasted into the Job Description Matcher.</li>
+            <li><strong>Improved Draft State:</strong> Accepted bullet rewrites and live draft previews remain strictly in browser React state.</li>
           </ul>
           <p>
             We do <strong>not</strong> collect personal identifying information (PII), require user accounts, track user profiles, or store cookie credentials.
@@ -68,6 +69,9 @@ export default function PrivacyPolicyPage({ onNavigate }) {
           </p>
           <p>
             Once extracted, the plain resume text and optional job description are transmitted securely over TLS/HTTPS to our backend serverless function (<code className="bg-[#f6f5f4] dark:bg-[#09090b] px-1.5 py-0.5 rounded text-xs border border-[#e6e6e6] dark:border-[#27272a]">/api/analyze</code>) solely for the duration of the analysis request.
+          </p>
+          <p>
+            <strong>Improved Resume Drafts & File Exports:</strong> All bullet rewrite applications, live preview rendering, and document downloads (PDF, DOC, TXT) execute 100% locally in your web browser memory. Your edited resume is never sent back to any server or external service.
           </p>
         </section>
 

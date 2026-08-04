@@ -49,7 +49,7 @@ const FAQHeader = ({ title, subtitle }) => (
     <h2 className="mb-8 text-3xl sm:text-4xl font-bold font-heading-1 text-[#000000] dark:text-[#ffffff] tracking-tight">
       {title}
     </h2>
-    <span className="absolute -top-[350px] left-[50%] z-0 h-[500px] w-[600px] -translate-x-[50%] rounded-full bg-gradient-to-r from-primary/10 to-primary/5 blur-3xl pointer-events-none" />
+    <span className="absolute -top-87.5 left-[50%] z-0 h-125 w-150 -translate-x-[50%] rounded-full bg-linear-to-r from-primary/10 to-primary/5 blur-3xl pointer-events-none" />
   </div>
 );
 

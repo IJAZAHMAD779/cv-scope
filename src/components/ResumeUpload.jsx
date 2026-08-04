@@ -4,6 +4,8 @@ import mammoth from 'mammoth';
 import { getCombinedResumeReport, getJDMatch, getAIFeedback } from '../utils/resumeAI';
 import BorderGlow from './BorderGlow';
 import AILoaderModal from './AILoaderModal';
+import ImprovedDraftPreview from './ImprovedDraftPreview';
+import { computeImprovedDraft, applySingleRewrite } from '../utils/draftHelper';
 
 // Configure PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
@@ -43,6 +45,57 @@ export default function ResumeUpload() {
 
   // Finished state for completion modal button ('ai' | 'jd' | null)
   const [finishedType, setFinishedType] = useState(null);
+
+  // Improved Resume Draft State
+  const [acceptedIndices, setAcceptedIndices] = useState(new Set());
+  const [matchingErrors, setMatchingErrors] = useState({});
+  const [copiedIndex, setCopiedIndex] = useState(null);
+
+  const rewriteSuggestions = report?.aiFeedback?.rewriteSuggestions || [];
+  const draftInfo = computeImprovedDraft(extractedText, rewriteSuggestions, acceptedIndices);
+
+  const handleToggleApplySuggestion = (idx, sug) => {
+    if (acceptedIndices.has(idx)) {
+      // Revert / Undo
+      const nextSet = new Set(acceptedIndices);
+      nextSet.delete(idx);
+      setAcceptedIndices(nextSet);
+      setMatchingErrors((prev) => {
+        const next = { ...prev };
+        delete next[idx];
+        return next;
+      });
+    } else {
+      // Apply
+      const testResult = applySingleRewrite(extractedText, sug.original, sug.improved);
+      if (!testResult.success) {
+        setMatchingErrors((prev) => ({
+          ...prev,
+          [idx]: testResult.error || "Couldn't locate this line in your original text — use Copy instead"
+        }));
+      } else {
+        setMatchingErrors((prev) => {
+          const next = { ...prev };
+          delete next[idx];
+          return next;
+        });
+        const nextSet = new Set(acceptedIndices);
+        nextSet.add(idx);
+        setAcceptedIndices(nextSet);
+      }
+    }
+  };
+
+  const handleCopySuggestion = (idx, improvedText) => {
+    navigator.clipboard.writeText(improvedText);
+    setCopiedIndex(idx);
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
+
+  const handleResetDraft = () => {
+    setAcceptedIndices(new Set());
+    setMatchingErrors({});
+  };
 
   const handleViewResults = () => {
     const targetType = finishedType || (loading ? 'ai' : 'jd');
@@ -112,6 +165,8 @@ export default function ResumeUpload() {
     setJdMatch(null);
     setJdError('');
     setFinishedType(null);
+    setAcceptedIndices(new Set());
+    setMatchingErrors({});
 
     if (!isValidFileType(file)) {
       setError('Unsupported file format. Please upload a .pdf or .docx file.');
@@ -251,6 +306,8 @@ export default function ResumeUpload() {
     setJobDescription('');
     setJdMatch(null);
     setJdError('');
+    setAcceptedIndices(new Set());
+    setMatchingErrors({});
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -435,7 +492,7 @@ export default function ResumeUpload() {
                   <div className="flex items-center space-x-3 shrink-0">
                     <span className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] bg-[#f6f5f4] dark:bg-[#27272a] px-3 py-1.5 rounded-full border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-[#16a34a]"></span>
-                      <span className="truncate max-w-[160px]">{fileName}</span>
+                      <span className="truncate max-w-40">{fileName}</span>
                     </span>
                     <button
                       onClick={handleReset}
@@ -585,31 +642,124 @@ export default function ResumeUpload() {
               </div>
 
               {/* Rewrite Suggestions */}
-              {report.aiFeedback.rewriteSuggestions?.length > 0 && (
+              {rewriteSuggestions.length > 0 && (
                 <div className="space-y-4 pt-2">
-                  <h4 className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] uppercase tracking-wider">
-                    AI Bullet Rewrite Suggestions
-                  </h4>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h4 className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] uppercase tracking-wider">
+                      AI Bullet Rewrite Suggestions
+                    </h4>
+                    <span className="text-xs text-[#615d59] dark:text-[#a1a1aa]">
+                      Click <strong className="text-[#000000] dark:text-[#ffffff]">Apply to Draft</strong> to update your live resume draft
+                    </span>
+                  </div>
+
                   <div className="space-y-4">
-                    {report.aiFeedback.rewriteSuggestions.map((sug, idx) => (
-                      <div key={idx} className="p-5 rounded-xl bg-[#ffffff] dark:bg-[#09090b] border border-[#e6e6e6] dark:border-[#27272a] space-y-3 text-xs shadow-notion-soft">
-                        <div className="flex items-start gap-2 text-[#991b1b] dark:text-[#f87171] bg-[#fef2f2] dark:bg-[#7f1d1d]/20 p-3.5 rounded-lg border border-[#fecaca] dark:border-[#991b1b]/40">
-                          <span className="font-bold shrink-0 uppercase tracking-wider text-[10px] bg-[#dc2626] text-[#ffffff] px-1.5 py-0.5 rounded">Original:</span>
-                          <span className="line-through">{sug.original}</span>
+                    {rewriteSuggestions.map((sug, idx) => {
+                      const isApplied = acceptedIndices.has(idx);
+                      const matchErr = matchingErrors[idx];
+
+                      return (
+                        <div
+                          key={idx}
+                          className={`p-5 rounded-xl bg-[#ffffff] dark:bg-[#09090b] border transition-all space-y-3 text-xs shadow-notion-soft ${
+                            isApplied
+                              ? 'border-[#16a34a] dark:border-[#4ade80]/60 ring-1 ring-[#16a34a]/30'
+                              : 'border-[#e6e6e6] dark:border-[#27272a]'
+                          }`}
+                        >
+                          <div className="flex items-start gap-2 text-[#991b1b] dark:text-[#f87171] bg-[#fef2f2] dark:bg-[#7f1d1d]/20 p-3.5 rounded-lg border border-[#fecaca] dark:border-[#991b1b]/40">
+                            <span className="font-bold shrink-0 uppercase tracking-wider text-[10px] bg-[#dc2626] text-[#ffffff] px-1.5 py-0.5 rounded">Original:</span>
+                            <span className="line-through">{sug.original}</span>
+                          </div>
+                          <div className="flex items-start gap-2 text-[#15803d] dark:text-[#4ade80] bg-[#f0fdf4] dark:bg-[#14532d]/20 p-3.5 rounded-lg border border-[#bbf7d0] dark:border-[#15803d]/40 font-medium">
+                            <span className="font-bold shrink-0 uppercase tracking-wider text-[10px] bg-[#16a34a] text-[#ffffff] px-1.5 py-0.5 rounded">Improved:</span>
+                            <span>{sug.improved}</span>
+                          </div>
+                          <p className="text-[#615d59] dark:text-[#a1a1aa] italic pt-0.5 text-[11px]">
+                            <span className="font-semibold not-italic text-[#31302e] dark:text-[#e4e4e7]">Rationale:</span> {sug.reason}
+                          </p>
+
+                          {/* Fuzzy Matching Failure Banner */}
+                          {matchErr && (
+                            <div className="p-3 bg-[#fffbeb] dark:bg-[#78350f]/20 border border-[#fcd34d] dark:border-[#f59e0b]/40 rounded-lg text-[#92400e] dark:text-[#fbbf24] text-xs flex items-center gap-2">
+                              <svg className="w-4 h-4 shrink-0 text-[#d97706]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                              </svg>
+                              <span>{matchErr}</span>
+                            </div>
+                          )}
+
+                          {/* Action Buttons Row */}
+                          <div className="pt-2 flex items-center justify-between border-t border-[#f4f4f5] dark:border-[#27272a]">
+                            <div className="flex items-center gap-2">
+                              {isApplied ? (
+                                <div className="flex items-center gap-2">
+                                  <span className="px-3 py-1.5 rounded-full bg-[#f0fdf4] dark:bg-[#14532d]/30 text-[#166534] dark:text-[#4ade80] font-semibold text-xs border border-[#bbf7d0] dark:border-[#15803d]/40 flex items-center gap-1.5">
+                                    <svg className="w-3.5 h-3.5 text-[#16a34a] dark:text-[#4ade80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span>Applied ✓</span>
+                                  </span>
+                                  <button
+                                    onClick={() => handleToggleApplySuggestion(idx, sug)}
+                                    className="px-3 py-1.5 rounded-full text-xs font-medium text-[#615d59] dark:text-[#a1a1aa] hover:text-[#dc2626] dark:hover:text-[#f87171] hover:bg-[#fef2f2] dark:hover:bg-[#7f1d1d]/20 transition-all cursor-pointer"
+                                  >
+                                    Undo
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => handleToggleApplySuggestion(idx, sug)}
+                                  className="px-4 py-1.5 rounded-full bg-[#000000] dark:bg-[#ffffff] hover:bg-[#18181b] dark:hover:bg-[#e4e4e7] text-[#ffffff] dark:text-[#000000] text-xs font-medium shadow-notion-soft transition-all active:scale-[0.98] flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                  </svg>
+                                  <span>Apply to Draft</span>
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Copy Action */}
+                            <button
+                              onClick={() => handleCopySuggestion(idx, sug.improved)}
+                              title="Copy improved bullet to clipboard"
+                              className="px-3.5 py-1.5 rounded-full bg-[#f6f5f4] dark:bg-[#27272a] hover:bg-[#e4e4e7] dark:hover:bg-[#3f3f46] text-[#31302e] dark:text-[#e4e4e7] text-xs font-medium border border-[#e6e6e6] dark:border-[#3f3f46] transition-all flex items-center gap-1.5 cursor-pointer"
+                            >
+                              {copiedIndex === idx ? (
+                                <>
+                                  <svg className="w-3.5 h-3.5 text-[#16a34a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                  <span>Copied!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <svg className="w-3.5 h-3.5 text-[#615d59] dark:text-[#a1a1aa]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                  </svg>
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-start gap-2 text-[#15803d] dark:text-[#4ade80] bg-[#f0fdf4] dark:bg-[#14532d]/20 p-3.5 rounded-lg border border-[#bbf7d0] dark:border-[#15803d]/40 font-medium">
-                          <span className="font-bold shrink-0 uppercase tracking-wider text-[10px] bg-[#16a34a] text-[#ffffff] px-1.5 py-0.5 rounded">Improved:</span>
-                          <span>{sug.improved}</span>
-                        </div>
-                        <p className="text-[#615d59] dark:text-[#a1a1aa] italic pt-1 text-[11px]">
-                          <span className="font-semibold not-italic text-[#31302e] dark:text-[#e4e4e7]">Rationale:</span> {sug.reason}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
             </div>
+          )}
+
+          {/* Improved Draft Live Preview Panel */}
+          {report.aiFeedback && !report.aiFeedback.error && (
+            <ImprovedDraftPreview
+              draftText={draftInfo.draftText}
+              totalSuggestions={rewriteSuggestions.length}
+              appliedCount={draftInfo.appliedCount}
+              onResetDraft={handleResetDraft}
+            />
           )}
 
           {/* AI Error Fallback if AI call failed */}

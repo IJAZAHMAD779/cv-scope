@@ -1,0 +1,237 @@
+import { useState } from 'react';
+import { exportToPdf, exportToDoc, exportToTxt } from '../utils/exportResume';
+import BorderGlow from './BorderGlow';
+
+/**
+ * Live Preview Panel for the Improved Resume Draft.
+ * Displays real-time draft progress, formatted draft preview, and export controls.
+ */
+export default function ImprovedDraftPreview({
+  draftText = '',
+  totalSuggestions = 0,
+  appliedCount = 0,
+  onResetDraft
+}) {
+  const [exportError, setExportError] = useState('');
+  const [activeTab, setActiveTab] = useState('formatted'); // 'formatted' | 'raw'
+  const [copiedAll, setCopiedAll] = useState(false);
+
+  const handleExportPdf = () => {
+    setExportError('');
+    const res = exportToPdf(draftText, 'improved-resume.pdf');
+    if (!res.success) {
+      setExportError(res.error || 'Failed to trigger PDF print window.');
+    }
+  };
+
+  const handleExportDoc = () => {
+    setExportError('');
+    const res = exportToDoc(draftText, 'improved-resume.doc');
+    if (!res.success) {
+      setExportError(res.error || 'Failed to download DOC file.');
+    }
+  };
+
+  const handleExportTxt = () => {
+    setExportError('');
+    const res = exportToTxt(draftText, 'improved-resume.txt');
+    if (!res.success) {
+      setExportError(res.error || 'Failed to download TXT file.');
+    }
+  };
+
+  const handleCopyAll = () => {
+    navigator.clipboard.writeText(draftText);
+    setCopiedAll(true);
+    setTimeout(() => setCopiedAll(false), 2000);
+  };
+
+  return (
+    <div className="space-y-6 pt-4" id="improved-draft-preview">
+      <BorderGlow borderRadius={16} className="p-6 sm:p-8 space-y-6">
+        {/* Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e6e6e6] dark:border-[#27272a] pb-5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-pulse"></span>
+              <h3 className="font-heading-3 text-[#000000] dark:text-[#ffffff]">
+                Live Improved Resume Draft
+              </h3>
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#f0fdf4] dark:bg-[#14532d]/30 text-[#166534] dark:text-[#4ade80] font-semibold border border-[#bbf7d0] dark:border-[#15803d]/40">
+                Client-Side Only
+              </span>
+            </div>
+            <p className="text-xs text-[#615d59] dark:text-[#a1a1aa]">
+              Real-time interactive preview of your resume with accepted AI bullet rewrites applied.
+            </p>
+          </div>
+
+          {/* Applied Counter Pill & Reset Button */}
+          <div className="flex items-center space-x-3 shrink-0">
+            <span className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] bg-[#f6f5f4] dark:bg-[#27272a] px-3.5 py-1.5 rounded-full border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center gap-1.5 shadow-notion-soft">
+              <span className="w-2 h-2 rounded-full bg-[#16a34a]"></span>
+              <span>
+                {appliedCount} of {totalSuggestions} suggestions applied
+              </span>
+            </span>
+
+            {appliedCount > 0 && (
+              <button
+                onClick={onResetDraft}
+                className="text-xs text-[#615d59] dark:text-[#a1a1aa] hover:text-[#dc2626] dark:hover:text-[#f87171] font-medium transition-colors cursor-pointer"
+              >
+                Reset Draft
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* View Toggle Tabs & Action Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center bg-[#f6f5f4] dark:bg-[#09090b] p-1 rounded-lg border border-[#e6e6e6] dark:border-[#27272a]">
+            <button
+              onClick={() => setActiveTab('formatted')}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                activeTab === 'formatted'
+                  ? 'bg-[#ffffff] dark:bg-[#18181b] text-[#000000] dark:text-[#ffffff] shadow-notion-soft'
+                  : 'text-[#615d59] dark:text-[#a1a1aa] hover:text-[#000000] dark:hover:text-[#ffffff]'
+              }`}
+            >
+              Formatted Document
+            </button>
+            <button
+              onClick={() => setActiveTab('raw')}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                activeTab === 'raw'
+                  ? 'bg-[#ffffff] dark:bg-[#18181b] text-[#000000] dark:text-[#ffffff] shadow-notion-soft'
+                  : 'text-[#615d59] dark:text-[#a1a1aa] hover:text-[#000000] dark:hover:text-[#ffffff]'
+              }`}
+            >
+              Plain Text
+            </button>
+          </div>
+
+          <button
+            onClick={handleCopyAll}
+            className="px-3.5 py-1.5 rounded-md bg-[#f6f5f4] dark:bg-[#27272a] hover:bg-[#e4e4e7] dark:hover:bg-[#3f3f46] text-[#000000] dark:text-[#ffffff] text-xs font-medium border border-[#e6e6e6] dark:border-[#3f3f46] transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            {copiedAll ? (
+              <>
+                <svg className="w-3.5 h-3.5 text-[#16a34a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Copied Full Draft!</span>
+              </>
+            ) : (
+              <>
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copy Full Text</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Live Draft Content Container */}
+        <div className="bg-[#ffffff] dark:bg-[#09090b] rounded-xl border border-[#e6e6e6] dark:border-[#27272a] p-6 max-h-[500px] overflow-y-auto shadow-notion-soft font-mono text-xs sm:text-sm text-[#000000] dark:text-[#ffffff] leading-relaxed whitespace-pre-wrap selection:bg-[#e4e4e7] dark:selection:bg-[#27272a]">
+          {activeTab === 'formatted' ? (
+            <div className="font-sans space-y-2 text-[#31302e] dark:text-[#e4e4e7]">
+              {draftText.split('\n').map((line, i) => {
+                const trimmed = line.trim();
+                if (!trimmed) return <div key={i} className="h-3" />;
+                const isHeader =
+                  /^(summary|experience|education|skills|projects|achievements|certifications|work history|professional experience)$/i.test(
+                    trimmed
+                  ) ||
+                  (trimmed.length < 35 && trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed));
+
+                if (isHeader) {
+                  return (
+                    <h4
+                      key={i}
+                      className="font-bold text-sm text-[#000000] dark:text-[#ffffff] uppercase tracking-wider border-b border-[#e6e6e6] dark:border-[#27272a] pb-1 mt-4 mb-2"
+                    >
+                      {trimmed}
+                    </h4>
+                  );
+                }
+
+                return (
+                  <p key={i} className="leading-relaxed">
+                    {line}
+                  </p>
+                );
+              })}
+            </div>
+          ) : (
+            <div>{draftText}</div>
+          )}
+        </div>
+
+        {/* Export Exception / Warning Banner */}
+        {exportError && (
+          <div className="p-4 bg-[#fef2f2] dark:bg-[#7f1d1d]/20 border border-[#fecaca] dark:border-[#991b1b]/40 rounded-xl text-[#991b1b] dark:text-[#f87171] text-xs font-medium flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 shrink-0 text-[#dc2626]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span>{exportError}</span>
+            </div>
+            <button
+              onClick={() => setExportError('')}
+              className="text-xs text-[#991b1b] dark:text-[#f87171] hover:underline font-bold"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Export Buttons Row */}
+        <div className="pt-2 border-t border-[#e6e6e6] dark:border-[#27272a] flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h4 className="text-xs font-bold text-[#000000] dark:text-[#ffffff]">Export Improved Resume</h4>
+            <p className="text-[11px] text-[#615d59] dark:text-[#a1a1aa]">
+              Download your updated draft formatted and ready for application.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Primary CTA: PDF Export */}
+            <button
+              onClick={handleExportPdf}
+              className="px-5 py-2.5 rounded-full bg-[#000000] dark:bg-[#ffffff] hover:bg-[#18181b] dark:hover:bg-[#e4e4e7] text-[#ffffff] dark:text-[#000000] font-medium text-xs shadow-notion-soft transition-all active:scale-[0.98] flex items-center gap-2 cursor-pointer"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Download PDF</span>
+            </button>
+
+            {/* Secondary CTA: DOC Export */}
+            <button
+              onClick={handleExportDoc}
+              className="px-4 py-2.5 rounded-full bg-transparent hover:bg-[#f6f5f4] dark:hover:bg-[#27272a] text-[#000000] dark:text-[#ffffff] font-medium text-xs border border-[#e6e6e6] dark:border-[#3f3f46] shadow-notion-soft transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <svg className="w-4 h-4 text-[#2563eb]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Download DOC</span>
+            </button>
+
+            {/* Tertiary CTA: TXT Export */}
+            <button
+              onClick={handleExportTxt}
+              className="px-4 py-2.5 rounded-full bg-transparent hover:bg-[#f6f5f4] dark:hover:bg-[#27272a] text-[#615d59] dark:text-[#a1a1aa] hover:text-[#000000] dark:hover:text-[#ffffff] font-medium text-xs border border-[#e6e6e6] dark:border-[#3f3f46] transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
+              </svg>
+              <span>Download TXT</span>
+            </button>
+          </div>
+        </div>
+      </BorderGlow>
+    </div>
+  );
+}

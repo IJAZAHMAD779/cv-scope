@@ -149,7 +149,7 @@ export default function AILoaderModal({
             )}
           </span>
 
-          <h3 className="text-sm sm:text-base font-bold text-[#000000] dark:text-[#ffffff] min-h-[44px] flex items-center justify-center transition-all duration-300 leading-snug px-2">
+          <h3 className="text-sm sm:text-base font-bold text-[#000000] dark:text-[#ffffff] min-h-11 flex items-center justify-center transition-all duration-300 leading-snug px-2">
             {isFinished ? 'Your analysis results are ready!' : messages[messageIndex]}
           </h3>
 
