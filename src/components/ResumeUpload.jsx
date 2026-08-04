@@ -413,37 +413,13 @@ export default function ResumeUpload() {
         </div>
       )}
 
-      {/* Extracted Text Output Area */}
-      {extractedText && (
-        <BorderGlow borderRadius={12} className="p-6 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#e6e6e6] dark:border-[#27272a] pb-3">
-            <div className="flex items-center space-x-2">
-              <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
-              <h3 className="text-sm font-bold text-[#000000] dark:text-[#ffffff]">
-                Extracted Document Content: <span className="font-normal text-[#615d59] dark:text-[#a1a1aa]">{fileName}</span>
-              </h3>
-            </div>
-            <button
-              onClick={handleReset}
-              className="text-xs text-[#615d59] dark:text-[#a1a1aa] hover:text-[#dc2626] dark:hover:text-[#f87171] font-medium transition-colors cursor-pointer"
-            >
-              Clear Workspace
-            </button>
-          </div>
-
-          <pre className="max-h-60 overflow-y-auto p-4 bg-[#f6f5f4] dark:bg-[#09090b] text-[#31302e] dark:text-[#e4e4e7] font-mono text-xs leading-relaxed rounded-md border border-[#e6e6e6] dark:border-[#27272a] whitespace-pre-wrap wrap-break-word">
-            {extractedText}
-          </pre>
-        </BorderGlow>
-      )}
-
       {/* Combined Analysis Report Cards */}
       {report && (
         <div className="space-y-8" id="ai-insights">
           {/* Rule-Based Results Section */}
           {report.ruleBased && (
             <div className="bg-[#ffffff] dark:bg-[#18181b] border border-[#e6e6e6] dark:border-[#27272a] rounded-xl p-6 sm:p-8 shadow-notion-soft space-y-6">
-              <div className="flex items-center justify-between border-b border-[#e6e6e6] dark:border-[#27272a] pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e6e6e6] dark:border-[#27272a] pb-4">
                 <div>
                   <h3 className="font-heading-3 text-[#000000] dark:text-[#ffffff] flex items-center gap-2">
                     <span>Quantitative Rule Metrics</span>
@@ -455,6 +431,20 @@ export default function ResumeUpload() {
                     Automated structural metrics for word length, bullet counts, metrics density, and verb choices.
                   </p>
                 </div>
+                {fileName && (
+                  <div className="flex items-center space-x-3 shrink-0">
+                    <span className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] bg-[#f6f5f4] dark:bg-[#27272a] px-3 py-1.5 rounded-full border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[#16a34a]"></span>
+                      <span className="truncate max-w-[160px]">{fileName}</span>
+                    </span>
+                    <button
+                      onClick={handleReset}
+                      className="text-xs text-[#615d59] dark:text-[#a1a1aa] hover:text-[#dc2626] dark:hover:text-[#f87171] font-medium transition-colors cursor-pointer"
+                    >
+                      Clear File
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Quick Metrics Grid */}
