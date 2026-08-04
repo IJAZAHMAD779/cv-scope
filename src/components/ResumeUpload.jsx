@@ -759,6 +759,7 @@ export default function ResumeUpload() {
               totalSuggestions={rewriteSuggestions.length}
               appliedCount={draftInfo.appliedCount}
               onResetDraft={handleResetDraft}
+              fileName={fileName}
             />
           )}
 

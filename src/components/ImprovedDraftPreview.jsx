@@ -11,13 +11,14 @@ export default function ImprovedDraftPreview({
   draftText = '',
   totalSuggestions = 0,
   appliedCount = 0,
-  onResetDraft
+  onResetDraft,
+  fileName = ''
 }) {
   const [exportError, setExportError] = useState('');
   const [activeTab, setActiveTab] = useState('formatted'); // 'formatted' | 'raw'
   const [copiedAll, setCopiedAll] = useState(false);
 
-  const parsedResume = parseResumeStructure(draftText);
+  const parsedResume = parseResumeStructure(draftText, fileName);
 
   const handleExportPdf = () => {
     setExportError('');
@@ -139,17 +140,18 @@ export default function ImprovedDraftPreview({
         {/* Live Draft Content Container */}
         <div className="bg-[#ffffff] dark:bg-[#09090b] rounded-xl border border-[#e6e6e6] dark:border-[#27272a] p-6 max-h-[500px] overflow-y-auto shadow-notion-soft font-sans text-xs sm:text-sm text-[#000000] dark:text-[#ffffff] leading-relaxed selection:bg-[#e4e4e7] dark:selection:bg-[#27272a]">
           {activeTab === 'formatted' ? (
-            <div className="space-y-5 text-[#31302e] dark:text-[#e4e4e7]">
+            <div className="space-y-6 text-[#31302e] dark:text-[#e4e4e7] p-1">
               {/* Candidate Name Header */}
               <div className="border-b border-[#e6e6e6] dark:border-[#27272a] pb-4">
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#000000] dark:text-[#ffffff] uppercase font-heading-2">
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#000000] dark:text-[#ffffff] font-heading-2">
                   {parsedResume.name}
                 </h2>
                 {parsedResume.contactItems.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-[#615d59] dark:text-[#a1a1aa] font-medium">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-xs text-[#615d59] dark:text-[#a1a1aa] font-medium leading-normal">
                     {parsedResume.contactItems.map((item, idx) => (
-                      <span key={idx} className="bg-[#f6f5f4] dark:bg-[#18181b] px-2.5 py-1 rounded-md border border-[#e6e6e6] dark:border-[#27272a]">
-                        {item}
+                      <span key={idx} className="inline-flex items-center gap-2">
+                        {idx > 0 && <span className="text-[#a1a1aa] dark:text-[#52525b] select-none">•</span>}
+                        <span>{item}</span>
                       </span>
                     ))}
                   </div>
@@ -158,13 +160,13 @@ export default function ImprovedDraftPreview({
 
               {/* Resume Sections */}
               {parsedResume.sections.map((sec, sIdx) => (
-                <div key={sIdx} className="space-y-2 pt-1">
-                  <h3 className="font-heading-3 text-xs sm:text-sm text-[#000000] dark:text-[#ffffff] uppercase tracking-wider border-b border-[#e6e6e6] dark:border-[#27272a] pb-1.5 flex items-center gap-2">
+                <div key={sIdx} className="space-y-2.5 pt-1">
+                  <h3 className="font-heading-3 text-xs sm:text-sm font-bold text-[#000000] dark:text-[#ffffff] uppercase tracking-wider border-b border-[#e6e6e6] dark:border-[#27272a] pb-1.5 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#000000] dark:bg-[#ffffff]"></span>
                     <span>{sec.title}</span>
                   </h3>
 
-                  <div className="space-y-1.5 pl-1">
+                  <div className="space-y-2 pl-1">
                     {sec.items.map((item, iIdx) => {
                       if (item.type === 'subheading') {
                         return (
@@ -176,15 +178,15 @@ export default function ImprovedDraftPreview({
 
                       if (item.type === 'bullet') {
                         return (
-                          <div key={iIdx} className="flex items-start gap-2.5 text-xs text-[#31302e] dark:text-[#e4e4e7] pl-2 leading-relaxed">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#000000] dark:bg-[#ffffff] shrink-0 mt-1.5 opacity-80" />
+                          <div key={iIdx} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#31302e] dark:text-[#e4e4e7] pl-2 leading-relaxed">
+                            <span className="text-[#000000] dark:text-[#ffffff] font-bold select-none mt-0.5">•</span>
                             <span>{item.text}</span>
                           </div>
                         );
                       }
 
                       return (
-                        <p key={iIdx} className="text-xs text-[#615d59] dark:text-[#a1a1aa] leading-relaxed my-1">
+                        <p key={iIdx} className="text-xs sm:text-sm text-[#31302e] dark:text-[#e4e4e7] leading-relaxed my-1">
                           {item.text}
                         </p>
                       );
@@ -194,9 +196,10 @@ export default function ImprovedDraftPreview({
               ))}
             </div>
           ) : (
-            <div className="font-mono whitespace-pre-wrap text-xs text-[#31302e] dark:text-[#e4e4e7] leading-relaxed">{draftText}</div>
+            <div className="font-mono whitespace-pre-wrap text-xs text-[#31302e] dark:text-[#e4e4e7] leading-relaxed p-1">{draftText}</div>
           )}
         </div>
+
 
         {/* Export Exception / Warning Banner */}
         {exportError && (
