@@ -3,6 +3,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
 import { getCombinedResumeReport, getJDMatch, getAIFeedback } from '../utils/resumeAI';
 import BorderGlow from './BorderGlow';
+import AILoaderModal from './AILoaderModal';
 
 // Configure PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
@@ -366,43 +367,11 @@ export default function ResumeUpload() {
       </div>
 
       {/* Dynamic AI Loader Popup Modal */}
-      {(loading || jdLoading) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/70 backdrop-blur-md p-4 animate-fade-in">
-          <div className="bg-[#ffffff] dark:bg-[#18181b] border border-[#e6e6e6] dark:border-[#27272a] rounded-2xl p-8 max-w-md w-full shadow-2xl text-center space-y-6 transform transition-all scale-100">
-            {/* Animated Multi-Ring Glowing Spinner */}
-            <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full border-4 border-[#e6e6e6] dark:border-[#27272a]"></div>
-              <div className="absolute inset-0 rounded-full border-4 border-[#000000] dark:border-[#ffffff] border-t-transparent animate-spin"></div>
-              <div className="w-10 h-10 rounded-full bg-[#f4f4f5] dark:bg-[#27272a] flex items-center justify-center text-[#000000] dark:text-[#ffffff] shadow-inner">
-                <svg className="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#f4f4f5] dark:bg-[#27272a] text-[#000000] dark:text-[#ffffff] border border-[#e6e6e6] dark:border-[#3f3f46]">
-                {loading ? 'AI Resume Analysis' : 'Job Description Matcher'}
-              </span>
-
-              <h3 className="text-base font-bold text-[#000000] dark:text-[#ffffff] min-h-12 flex items-center justify-center transition-all duration-300 leading-snug">
-                {loading
-                  ? AI_ANALYSIS_MESSAGES[loadingMessageIndex % AI_ANALYSIS_MESSAGES.length]
-                  : JD_MATCH_MESSAGES[loadingMessageIndex % JD_MATCH_MESSAGES.length]}
-              </h3>
-
-              <p className="text-xs text-[#615d59] dark:text-[#a1a1aa]">
-                {fileName ? `Target File: ${fileName}` : 'Evaluating career parameters...'}
-              </p>
-            </div>
-
-            {/* Progress Bar Animation */}
-            <div className="w-full bg-[#f4f4f5] dark:bg-[#27272a] h-1.5 rounded-full overflow-hidden">
-              <div className="bg-[#000000] dark:bg-[#ffffff] h-full rounded-full animate-pulse transition-all duration-500 w-4/5"></div>
-            </div>
-          </div>
-        </div>
-      )}
+      <AILoaderModal
+        isOpen={loading || jdLoading}
+        type={loading ? 'ai' : 'jd'}
+        fileName={fileName}
+      />
 
       {/* Error Message */}
       {error && (
