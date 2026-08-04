@@ -41,20 +41,25 @@ export default function ResumeUpload() {
   const [jdLoading, setJdLoading] = useState(false);
   const [jdError, setJdError] = useState('');
 
-  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+  // Finished state for completion modal button ('ai' | 'jd' | null)
+  const [finishedType, setFinishedType] = useState(null);
 
-  useEffect(() => {
-    if (!loading && !jdLoading) {
-      setLoadingMessageIndex(0);
-      return;
-    }
-    const messages = loading ? AI_ANALYSIS_MESSAGES : JD_MATCH_MESSAGES;
-    const interval = setInterval(() => {
-      setLoadingMessageIndex((prev) => (prev + 1) % messages.length);
-    }, 2200);
-    return () => clearInterval(interval);
-  }, [loading, jdLoading]);
+  const handleViewResults = () => {
+    const targetType = finishedType || (loading ? 'ai' : 'jd');
+    setLoading(false);
+    setJdLoading(false);
+    setFinishedType(null);
 
+    setTimeout(() => {
+      const targetId = targetType === 'jd' ? 'jd-match-results' : 'ai-insights';
+      const el = document.getElementById(targetId) || document.getElementById('jd-matcher');
+      if (el) {
+        const yOffset = -80;
+        const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }, 50);
+  };
 
   // Validate allowed file extensions and MIME types
   const isValidFileType = (file) => {
@@ -106,6 +111,7 @@ export default function ResumeUpload() {
     setReport(null);
     setJdMatch(null);
     setJdError('');
+    setFinishedType(null);
 
     if (!isValidFileType(file)) {
       setError('Unsupported file format. Please upload a .pdf or .docx file.');
@@ -138,11 +144,11 @@ export default function ResumeUpload() {
       const combinedReport = await getCombinedResumeReport(trimmedText);
       console.log('[ResumeUpload] Raw parsed JSON response from AI:', combinedReport.aiFeedback);
       setReport(combinedReport);
+      setFinishedType('ai');
 
     } catch (err) {
       console.error('Resume processing error:', err);
       setError(err.message || 'Failed to process resume file.');
-    } finally {
       setLoading(false);
     }
   };
@@ -150,6 +156,7 @@ export default function ResumeUpload() {
   // Job Description Compare Handler
   const handleCompareJD = async () => {
     setJdError('');
+    setFinishedType(null);
     if (!extractedText || !extractedText.trim()) {
       setJdError('Please upload a resume first before comparing with a job description.');
       return;
@@ -165,13 +172,14 @@ export default function ResumeUpload() {
       console.log('[ResumeUpload] Raw parsed JD match JSON response from AI:', matchResult);
       if (matchResult?.error) {
         setJdError(matchResult.message || 'Failed to compare job description.');
+        setJdLoading(false);
       } else {
         setJdMatch(matchResult);
+        setFinishedType('jd');
       }
     } catch (err) {
       console.error('JD matching error:', err);
       setJdError(err.message || 'An error occurred while comparing with the job description.');
-    } finally {
       setJdLoading(false);
     }
   };
@@ -181,6 +189,7 @@ export default function ResumeUpload() {
     if (!extractedText) return;
     setError('');
     setLoading(true);
+    setFinishedType(null);
 
     try {
       const aiFeedback = await getAIFeedback(extractedText);
@@ -191,6 +200,7 @@ export default function ResumeUpload() {
         }
         return { ...prev, aiFeedback };
       });
+      setFinishedType('ai');
     } catch (err) {
       console.error('Retry AI feedback error:', err);
       setReport((prev) => ({
@@ -200,7 +210,6 @@ export default function ResumeUpload() {
           message: err.message || 'Failed to fetch AI feedback.',
         },
       }));
-    } finally {
       setLoading(false);
     }
   };
@@ -368,9 +377,11 @@ export default function ResumeUpload() {
 
       {/* Dynamic AI Loader Popup Modal */}
       <AILoaderModal
-        isOpen={loading || jdLoading}
-        type={loading ? 'ai' : 'jd'}
+        isOpen={loading || jdLoading || finishedType !== null}
+        isFinished={finishedType !== null}
+        type={finishedType === 'jd' || (!finishedType && jdLoading) ? 'jd' : 'ai'}
         fileName={fileName}
+        onViewResults={handleViewResults}
       />
 
       {/* Error Message */}
@@ -425,192 +436,6 @@ export default function ResumeUpload() {
           </pre>
         </BorderGlow>
       )}
-
-      {/* Job Description Matcher Container */}
-      <BorderGlow borderRadius={12} className="p-6 sm:p-8 space-y-5" id="jd-matcher">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e6e6e6] dark:border-[#27272a] pb-4">
-          <div className="space-y-1">
-            <h3 className="font-heading-3 text-[#000000] dark:text-[#ffffff] flex items-center gap-2">
-              <span>Job Description Matcher</span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#f6f5f4] dark:bg-[#27272a] text-[#000000] dark:text-[#ffffff] font-semibold border border-[#e6e6e6] dark:border-[#3f3f46]">
-                AI Powered
-              </span>
-            </h3>
-            <p className="text-xs text-[#615d59] dark:text-[#a1a1aa]">
-              Compare your resume with a specific job description for match percentage, skill coverage, and tailored bullet advice.
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <textarea
-            value={jobDescription}
-            onChange={(e) => setJobDescription(e.target.value)}
-            placeholder="Paste target job description text here (requirements, qualifications, key responsibilities, tools)..."
-            rows={5}
-            className="w-full p-4 text-sm bg-[#ffffff] dark:bg-[#09090b] border border-[#e6e6e6] dark:border-[#27272a] rounded-md text-[#000000] dark:text-[#ffffff] focus:outline-none focus:border-[#000000] dark:focus:border-[#ffffff] focus:ring-1 focus:ring-[#000000] dark:focus:ring-[#ffffff] transition-all placeholder:text-[#a39e98] dark:placeholder:text-[#71717a] resize-y"
-          />
-
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#a39e98] dark:text-[#71717a]">
-              {jobDescription.trim() ? `${jobDescription.trim().split(/\s+/).length} words entered` : 'Ready to analyze match'}
-            </span>
-            <button
-              onClick={handleCompareJD}
-              disabled={jdLoading || !extractedText}
-              className={`px-6 py-2.5 rounded-full text-sm font-medium transition-all shadow-notion-soft flex items-center gap-2 ${
-                jdLoading || !extractedText
-                  ? 'bg-[#f6f5f4] dark:bg-[#27272a] text-[#a39e98] dark:text-[#71717a] border border-[#e6e6e6] dark:border-[#3f3f46] cursor-not-allowed'
-                  : 'bg-[#000000] dark:bg-[#ffffff] hover:bg-[#18181b] dark:hover:bg-[#e4e4e7] active:scale-[0.98] text-[#ffffff] dark:text-[#000000] cursor-pointer'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-              </svg>
-              <span>Compare Job Description</span>
-            </button>
-          </div>
-        </div>
-
-        {/* JD Matching Error */}
-        {jdError && (
-          <div className="flex items-center justify-between p-4 bg-[#fef2f2] dark:bg-[#7f1d1d]/20 border border-[#fecaca] dark:border-[#991b1b]/40 rounded-lg text-[#991b1b] dark:text-[#f87171] text-xs font-medium">
-            <div className="flex items-start space-x-3 flex-1">
-              <svg className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <div>{jdError}</div>
-            </div>
-            {extractedText && (
-              <button
-                onClick={handleCompareJD}
-                disabled={jdLoading}
-                className="ml-3 px-3 py-1.5 bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] hover:bg-[#18181b] dark:hover:bg-[#e4e4e7] text-xs font-medium rounded-full shadow-notion-soft transition-colors shrink-0 disabled:opacity-50"
-              >
-                Retry
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* JD Match Results Display */}
-        {jdMatch && !jdMatch.error && (
-          <div className="pt-4 border-t border-[#e6e6e6] dark:border-[#27272a] space-y-6">
-            {/* Match Score Display */}
-            <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-xl bg-[#f6f5f4] dark:bg-[#09090b] border border-[#e6e6e6] dark:border-[#27272a]">
-              <div className="flex flex-col items-center justify-center shrink-0">
-                <div
-                  className={`w-24 h-24 rounded-full border-4 flex flex-col items-center justify-center bg-[#ffffff] dark:bg-[#18181b] shadow-notion-soft ${
-                    (jdMatch.matchScore || 0) >= 75
-                      ? 'border-[#16a34a] text-[#16a34a] dark:text-[#4ade80]'
-                      : (jdMatch.matchScore || 0) >= 50
-                      ? 'border-[#3f3f46] text-[#3f3f46] dark:text-[#a1a1aa]'
-                      : 'border-[#dc2626] text-[#dc2626] dark:text-[#f87171]'
-                  }`}
-                >
-                  <span className="text-3xl font-extrabold">{jdMatch.matchScore ?? 0}%</span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#615d59] dark:text-[#a1a1aa]">Match</span>
-                </div>
-              </div>
-
-              <div className="space-y-1 text-center sm:text-left">
-                <h4 className="text-base font-bold text-[#000000] dark:text-[#ffffff]">
-                  {(jdMatch.matchScore || 0) >= 75
-                    ? 'Strong Match!'
-                    : (jdMatch.matchScore || 0) >= 50
-                    ? 'Moderate Match'
-                    : 'Low Match — Action Needed'}
-                </h4>
-                <p className="text-xs text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
-                  Your resume content aligns at <span className="font-bold text-[#000000] dark:text-[#ffffff]">{jdMatch.matchScore}%</span> with the core requirements and keywords of this position.
-                </p>
-              </div>
-            </div>
-
-            {/* Skills Comparison: Matched (Green) vs Missing (Red) Tags */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Matched Skills Tags (Parrot Green) */}
-              <div className="p-5 rounded-xl bg-[#f0fdf4] dark:bg-[#14532d]/20 border border-[#bbf7d0] dark:border-[#15803d]/40 space-y-3 shadow-notion-soft">
-                <h4 className="text-xs font-semibold text-[#166534] dark:text-[#4ade80] uppercase tracking-wider flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <svg className="w-4 h-4 text-[#16a34a] dark:text-[#4ade80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span>Matched Skills</span>
-                  </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#16a34a] text-[#ffffff] font-bold">
-                    {jdMatch.matchedSkills?.length || 0}
-                  </span>
-                </h4>
-                {jdMatch.matchedSkills && jdMatch.matchedSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {jdMatch.matchedSkills.map((skill, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ffffff] dark:bg-[#18181b] text-[#15803d] dark:text-[#4ade80] border border-[#86efac] dark:border-[#15803d]"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] dark:bg-[#4ade80]"></span>
-                        <span>{skill}</span>
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-[#166534]/70 dark:text-[#4ade80]/70 italic">No matched skills identified.</p>
-                )}
-              </div>
-
-              {/* Missing Skills Tags (Red) */}
-              <div className="p-5 rounded-xl bg-[#fef2f2] dark:bg-[#7f1d1d]/20 border border-[#fecaca] dark:border-[#991b1b]/40 space-y-3 shadow-notion-soft">
-                <h4 className="text-xs font-semibold text-[#991b1b] dark:text-[#f87171] uppercase tracking-wider flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <svg className="w-4 h-4 text-[#dc2626] dark:text-[#f87171]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                    <span>Missing / Gap Skills</span>
-                  </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#dc2626] text-[#ffffff] font-bold">
-                    {jdMatch.missingSkills?.length || 0}
-                  </span>
-                </h4>
-                {jdMatch.missingSkills && jdMatch.missingSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {jdMatch.missingSkills.map((skill, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ffffff] dark:bg-[#18181b] text-[#991b1b] dark:text-[#f87171] border border-[#fca5a5] dark:border-[#991b1b]"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#dc2626] dark:bg-[#f87171]"></span>
-                        <span>{skill}</span>
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-[#991b1b]/70 dark:text-[#f87171]/70 italic">No critical missing skills detected!</p>
-                )}
-              </div>
-            </div>
-
-            {/* Tailoring Recommendations List */}
-            {jdMatch.tailoringTips && jdMatch.tailoringTips.length > 0 && (
-              <div className="p-6 rounded-xl bg-[#ffffff] dark:bg-[#18181b] border border-[#e6e6e6] dark:border-[#27272a] space-y-4 shadow-notion-soft">
-                <h4 className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] uppercase tracking-wider flex items-center gap-2">
-                  <span>💡 Tailoring Recommendations</span>
-                </h4>
-                <ul className="space-y-3">
-                  {jdMatch.tailoringTips.map((tip, idx) => (
-                    <li key={idx} className="text-xs text-[#31302e] dark:text-[#e4e4e7] flex items-start gap-3 leading-relaxed">
-                      <span className="w-5 h-5 rounded-full bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] font-bold shrink-0 text-[11px] flex items-center justify-center">
-                        {idx + 1}
-                      </span>
-                      <span>{tip}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-      </BorderGlow>
 
       {/* Combined Analysis Report Cards */}
       {report && (
@@ -820,6 +645,192 @@ export default function ResumeUpload() {
           )}
         </div>
       )}
+
+      {/* Job Description Matcher Container */}
+      <BorderGlow borderRadius={12} className="p-6 sm:p-8 space-y-5" id="jd-matcher">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e6e6e6] dark:border-[#27272a] pb-4">
+          <div className="space-y-1">
+            <h3 className="font-heading-3 text-[#000000] dark:text-[#ffffff] flex items-center gap-2">
+              <span>Job Description Matcher</span>
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#f6f5f4] dark:bg-[#27272a] text-[#000000] dark:text-[#ffffff] font-semibold border border-[#e6e6e6] dark:border-[#3f3f46]">
+                AI Powered
+              </span>
+            </h3>
+            <p className="text-xs text-[#615d59] dark:text-[#a1a1aa]">
+              Compare your resume with a specific job description for match percentage, skill coverage, and tailored bullet advice.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <textarea
+            value={jobDescription}
+            onChange={(e) => setJobDescription(e.target.value)}
+            placeholder="Paste target job description text here (requirements, qualifications, key responsibilities, tools)..."
+            rows={5}
+            className="w-full p-4 text-sm bg-[#ffffff] dark:bg-[#09090b] border border-[#e6e6e6] dark:border-[#27272a] rounded-md text-[#000000] dark:text-[#ffffff] focus:outline-none focus:border-[#000000] dark:focus:border-[#ffffff] focus:ring-1 focus:ring-[#000000] dark:focus:ring-[#ffffff] transition-all placeholder:text-[#a39e98] dark:placeholder:text-[#71717a] resize-y"
+          />
+
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-[#a39e98] dark:text-[#71717a]">
+              {jobDescription.trim() ? `${jobDescription.trim().split(/\s+/).length} words entered` : 'Ready to analyze match'}
+            </span>
+            <button
+              onClick={handleCompareJD}
+              disabled={jdLoading || !extractedText}
+              className={`px-6 py-2.5 rounded-full text-sm font-medium transition-all shadow-notion-soft flex items-center gap-2 ${
+                jdLoading || !extractedText
+                  ? 'bg-[#f6f5f4] dark:bg-[#27272a] text-[#a39e98] dark:text-[#71717a] border border-[#e6e6e6] dark:border-[#3f3f46] cursor-not-allowed'
+                  : 'bg-[#000000] dark:bg-[#ffffff] hover:bg-[#18181b] dark:hover:bg-[#e4e4e7] active:scale-[0.98] text-[#ffffff] dark:text-[#000000] cursor-pointer'
+              }`}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              <span>Compare Job Description</span>
+            </button>
+          </div>
+        </div>
+
+        {/* JD Matching Error */}
+        {jdError && (
+          <div className="flex items-center justify-between p-4 bg-[#fef2f2] dark:bg-[#7f1d1d]/20 border border-[#fecaca] dark:border-[#991b1b]/40 rounded-lg text-[#991b1b] dark:text-[#f87171] text-xs font-medium">
+            <div className="flex items-start space-x-3 flex-1">
+              <svg className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>{jdError}</div>
+            </div>
+            {extractedText && (
+              <button
+                onClick={handleCompareJD}
+                disabled={jdLoading}
+                className="ml-3 px-3 py-1.5 bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] hover:bg-[#18181b] dark:hover:bg-[#e4e4e7] text-xs font-medium rounded-full shadow-notion-soft transition-colors shrink-0 disabled:opacity-50"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* JD Match Results Display */}
+        {jdMatch && !jdMatch.error && (
+          <div className="pt-4 border-t border-[#e6e6e6] dark:border-[#27272a] space-y-6" id="jd-match-results">
+            {/* Match Score Display */}
+            <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-xl bg-[#f6f5f4] dark:bg-[#09090b] border border-[#e6e6e6] dark:border-[#27272a]">
+              <div className="flex flex-col items-center justify-center shrink-0">
+                <div
+                  className={`w-24 h-24 rounded-full border-4 flex flex-col items-center justify-center bg-[#ffffff] dark:bg-[#18181b] shadow-notion-soft ${
+                    (jdMatch.matchScore || 0) >= 75
+                      ? 'border-[#16a34a] text-[#16a34a] dark:text-[#4ade80]'
+                      : (jdMatch.matchScore || 0) >= 50
+                      ? 'border-[#3f3f46] text-[#3f3f46] dark:text-[#a1a1aa]'
+                      : 'border-[#dc2626] text-[#dc2626] dark:text-[#f87171]'
+                  }`}
+                >
+                  <span className="text-3xl font-extrabold">{jdMatch.matchScore ?? 0}%</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#615d59] dark:text-[#a1a1aa]">Match</span>
+                </div>
+              </div>
+
+              <div className="space-y-1 text-center sm:text-left">
+                <h4 className="text-base font-bold text-[#000000] dark:text-[#ffffff]">
+                  {(jdMatch.matchScore || 0) >= 75
+                    ? 'Strong Match!'
+                    : (jdMatch.matchScore || 0) >= 50
+                    ? 'Moderate Match'
+                    : 'Low Match — Action Needed'}
+                </h4>
+                <p className="text-xs text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
+                  Your resume content aligns at <span className="font-bold text-[#000000] dark:text-[#ffffff]">{jdMatch.matchScore}%</span> with the core requirements and keywords of this position.
+                </p>
+              </div>
+            </div>
+
+            {/* Skills Comparison: Matched (Green) vs Missing (Red) Tags */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Matched Skills Tags (Parrot Green) */}
+              <div className="p-5 rounded-xl bg-[#f0fdf4] dark:bg-[#14532d]/20 border border-[#bbf7d0] dark:border-[#15803d]/40 space-y-3 shadow-notion-soft">
+                <h4 className="text-xs font-semibold text-[#166534] dark:text-[#4ade80] uppercase tracking-wider flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <svg className="w-4 h-4 text-[#16a34a] dark:text-[#4ade80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Matched Skills</span>
+                  </span>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#16a34a] text-[#ffffff] font-bold">
+                    {jdMatch.matchedSkills?.length || 0}
+                  </span>
+                </h4>
+                {jdMatch.matchedSkills && jdMatch.matchedSkills.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {jdMatch.matchedSkills.map((skill, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ffffff] dark:bg-[#18181b] text-[#15803d] dark:text-[#4ade80] border border-[#86efac] dark:border-[#15803d]"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] dark:bg-[#4ade80]"></span>
+                        <span>{skill}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#166534]/70 dark:text-[#4ade80]/70 italic">No matched skills identified.</p>
+                )}
+              </div>
+
+              {/* Missing Skills Tags (Red) */}
+              <div className="p-5 rounded-xl bg-[#fef2f2] dark:bg-[#7f1d1d]/20 border border-[#fecaca] dark:border-[#991b1b]/40 space-y-3 shadow-notion-soft">
+                <h4 className="text-xs font-semibold text-[#991b1b] dark:text-[#f87171] uppercase tracking-wider flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <svg className="w-4 h-4 text-[#dc2626] dark:text-[#f87171]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    <span>Missing / Gap Skills</span>
+                  </span>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#dc2626] text-[#ffffff] font-bold">
+                    {jdMatch.missingSkills?.length || 0}
+                  </span>
+                </h4>
+                {jdMatch.missingSkills && jdMatch.missingSkills.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {jdMatch.missingSkills.map((skill, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ffffff] dark:bg-[#18181b] text-[#991b1b] dark:text-[#f87171] border border-[#fca5a5] dark:border-[#991b1b]"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#dc2626] dark:bg-[#f87171]"></span>
+                        <span>{skill}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#991b1b]/70 dark:text-[#f87171]/70 italic">No critical missing skills detected!</p>
+                )}
+              </div>
+            </div>
+
+            {/* Tailoring Recommendations List */}
+            {jdMatch.tailoringTips && jdMatch.tailoringTips.length > 0 && (
+              <div className="p-6 rounded-xl bg-[#ffffff] dark:bg-[#18181b] border border-[#e6e6e6] dark:border-[#27272a] space-y-4 shadow-notion-soft">
+                <h4 className="text-xs font-semibold text-[#000000] dark:text-[#ffffff] uppercase tracking-wider flex items-center gap-2">
+                  <span>💡 Tailoring Recommendations</span>
+                </h4>
+                <ul className="space-y-3">
+                  {jdMatch.tailoringTips.map((tip, idx) => (
+                    <li key={idx} className="text-xs text-[#31302e] dark:text-[#e4e4e7] flex items-start gap-3 leading-relaxed">
+                      <span className="w-5 h-5 rounded-full bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] font-bold shrink-0 text-[11px] flex items-center justify-center">
+                        {idx + 1}
+                      </span>
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </BorderGlow>
     </div>
   );
 }
