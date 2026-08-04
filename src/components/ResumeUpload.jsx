@@ -764,23 +764,64 @@ export default function ResumeUpload() {
 
           {/* AI Error Fallback if AI call failed */}
           {report.aiFeedback?.error && (
-            <div className="flex items-center justify-between p-5 bg-[#fef2f2] dark:bg-[#7f1d1d]/20 border border-[#fecaca] dark:border-[#991b1b]/40 rounded-xl text-[#991b1b] dark:text-[#f87171] text-xs shadow-notion-soft">
-              <div className="flex-1">
-                <span className="font-bold block mb-1">AI Service Status:</span>
-                {report.aiFeedback.message || 'Could not fetch qualitative AI feedback.'}
+            <div className={`p-6 rounded-xl border shadow-notion-soft space-y-4 ${
+              report.aiFeedback.isRateLimit
+                ? 'bg-[#fffbeb] dark:bg-[#78350f]/20 border-[#fcd34d] dark:border-[#f59e0b]/40 text-[#92400e] dark:text-[#fbbf24]'
+                : 'bg-[#fef2f2] dark:bg-[#7f1d1d]/20 border-[#fecaca] dark:border-[#991b1b]/40 text-[#991b1b] dark:text-[#f87171]'
+            }`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start space-x-3.5 flex-1">
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                    report.aiFeedback.isRateLimit
+                      ? 'bg-[#f59e0b]/20 text-[#d97706] dark:text-[#fbbf24]'
+                      : 'bg-[#dc2626]/10 text-[#dc2626] dark:text-[#f87171]'
+                  }`}>
+                    {report.aiFeedback.isRateLimit ? (
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    ) : (
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-bold tracking-tight">
+                      {report.aiFeedback.isRateLimit
+                        ? 'AI Rate Limit Reached'
+                        : report.aiFeedback.isAuthError
+                        ? 'API Authentication Failed'
+                        : report.aiFeedback.isModelError
+                        ? 'AI Model Unavailable'
+                        : 'AI Qualitative Analysis Exception'}
+                    </h4>
+                    <p className="text-xs leading-relaxed opacity-90">
+                      {report.aiFeedback.isRateLimit
+                        ? "We've hit our AI analysis limit for now, please try again in a few minutes."
+                        : report.aiFeedback.message || 'Could not fetch qualitative AI feedback.'}
+                    </p>
+                    {report.aiFeedback.isRateLimit && (
+                      <p className="text-[11px] opacity-75 pt-1">
+                        Notice: Free tier API rate limits (approx. 10 requests/min) were reached. Your quantitative rule metrics above remain fully active.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {extractedText && (
+                  <button
+                    onClick={handleRetryAIFeedback}
+                    disabled={loading}
+                    className="self-start sm:self-center px-4 py-2 bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] hover:bg-[#18181b] dark:hover:bg-[#e4e4e7] text-xs font-medium rounded-full shadow-notion-soft transition-all shrink-0 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Retry AI Analysis</span>
+                  </button>
+                )}
               </div>
-              {extractedText && (
-                <button
-                  onClick={handleRetryAIFeedback}
-                  disabled={loading}
-                  className="ml-4 px-4 py-2 bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] hover:bg-[#18181b] dark:hover:bg-[#e4e4e7] font-medium rounded-full shadow-notion-soft transition-all shrink-0 disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                  <span>Retry AI Analysis</span>
-                </button>
-              )}
             </div>
           )}
         </div>

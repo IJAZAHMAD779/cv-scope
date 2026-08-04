@@ -1,6 +1,12 @@
 import { analyzeResume } from './resumeRules';
 
 /**
+ * Primary AI Model used for structured resume analysis & scoring
+ */
+export const PRIMARY_AI_MODEL = 'gemini-3.5-flash-lite';
+export const FALLBACK_AI_MODEL = 'gemini-3.6-flash';
+
+/**
  * Helper function to call the backend Vercel serverless function at /api/analyze.
  * 
  * @param {Object} payload - { resumeText, jobDescription, type }
@@ -17,15 +23,32 @@ export async function callBackendAnalyze(payload) {
 
   if (!response.ok) {
     let errMessage = `HTTP ${response.status} ${response.statusText}`;
+    let isRateLimit = response.status === 429;
+    let isAuthError = response.status === 401 || response.status === 403;
+    let isModelError = response.status === 404;
+    let isBusy = response.status === 503;
+    let code = `HTTP_${response.status}`;
+
     try {
       const errData = await response.json();
-      if (errData?.error) {
-        errMessage = errData.error;
-      }
+      if (errData?.error) errMessage = errData.error;
+      if (errData?.isRateLimit) isRateLimit = true;
+      if (errData?.isAuthError) isAuthError = true;
+      if (errData?.isModelError) isModelError = true;
+      if (errData?.isBusy) isBusy = true;
+      if (errData?.code) code = errData.code;
     } catch (err) {
       void err;
     }
-    throw new Error(errMessage);
+
+    const err = new Error(errMessage);
+    err.status = response.status;
+    err.isRateLimit = isRateLimit;
+    err.isAuthError = isAuthError;
+    err.isModelError = isModelError;
+    err.isBusy = isBusy;
+    err.code = code;
+    throw err;
   }
 
   return await response.json();
@@ -53,7 +76,13 @@ export async function getAIFeedback(resumeText) {
     console.error('[resumeAI] /api/analyze serverless call failed:', serverlessError.message);
     return {
       error: true,
-      message: serverlessError.message || 'Failed to connect to backend serverless function /api/analyze.'
+      message: serverlessError.message || 'Failed to connect to backend serverless function /api/analyze.',
+      isRateLimit: Boolean(serverlessError.isRateLimit),
+      isAuthError: Boolean(serverlessError.isAuthError),
+      isModelError: Boolean(serverlessError.isModelError),
+      isBusy: Boolean(serverlessError.isBusy),
+      status: serverlessError.status || 500,
+      code: serverlessError.code || 'UNKNOWN_ERROR'
     };
   }
 }
@@ -88,7 +117,13 @@ export async function getJDMatch(resumeText, jobDescription) {
     console.error('[resumeAI] /api/analyze serverless call failed:', serverlessError.message);
     return {
       error: true,
-      message: serverlessError.message || 'Failed to connect to backend serverless function /api/analyze.'
+      message: serverlessError.message || 'Failed to connect to backend serverless function /api/analyze.',
+      isRateLimit: Boolean(serverlessError.isRateLimit),
+      isAuthError: Boolean(serverlessError.isAuthError),
+      isModelError: Boolean(serverlessError.isModelError),
+      isBusy: Boolean(serverlessError.isBusy),
+      status: serverlessError.status || 500,
+      code: serverlessError.code || 'UNKNOWN_ERROR'
     };
   }
 }
@@ -106,3 +141,4 @@ export async function getCombinedResumeReport(resumeText) {
     aiFeedback
   };
 }
+

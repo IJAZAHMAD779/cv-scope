@@ -220,36 +220,60 @@ ${resumeText}
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function isBusyOrRateLimited(status, errMessage = '') {
+function classifyGeminiError(status, errMessage = '') {
   const msg = (errMessage || '').toLowerCase();
-  return (
-    status === 503 ||
+
+  const isRateLimit = (
     status === 429 ||
-    msg.includes('503') ||
     msg.includes('429') ||
-    msg.includes('high demand') ||
-    msg.includes('overloaded') ||
     msg.includes('quota') ||
     msg.includes('rate limit') ||
     msg.includes('resource_exhausted') ||
     msg.includes('resource exhausted') ||
+    msg.includes('exceeded your current quota') ||
+    msg.includes('too many requests')
+  );
+
+  const isAuth = (
+    status === 401 ||
+    status === 403 ||
+    msg.includes('api_key_invalid') ||
+    msg.includes('invalid api key') ||
+    msg.includes('unauthorized') ||
+    msg.includes('permission_denied')
+  );
+
+  const isModelNotFound = (
+    status === 404 ||
+    msg.includes('not_found') ||
+    msg.includes('no longer available')
+  );
+
+  const isBusy = (
+    status === 503 ||
+    msg.includes('503') ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
     msg.includes('unavailable') ||
     msg.includes('busy')
   );
+
+  return { isRateLimit, isAuth, isModelNotFound, isBusy };
 }
 
 async function callGeminiServer(prompt, apiKey) {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  // Primary: gemini-3.5-flash-lite; Secondary: gemini-3.6-flash; Fallback: gemini-2.5-flash
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash'];
   let lastError = null;
 
   for (const model of models) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    const maxRetries = 3;
+    const maxRetries = 2;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (attempt > 0) {
         const backoffMs = Math.pow(2, attempt - 1) * 1000;
-        console.warn(`[Gemini API] Retry attempt ${attempt}/${maxRetries} for ${model} after ${backoffMs}ms due to high demand / rate limit...`);
+        console.warn(`[Gemini API] Retry attempt ${attempt}/${maxRetries} for ${model} after ${backoffMs}ms...`);
         await delay(backoffMs);
       }
 
@@ -273,20 +297,39 @@ async function callGeminiServer(prompt, apiKey) {
             if (errData?.error?.message) errMessage = errData.error.message;
           } catch (err) { void err; }
 
-          if (isBusyOrRateLimited(response.status, errMessage)) {
-            const busyErr = new Error('AI service is currently busy, please try again in a moment.');
+          const errClassification = classifyGeminiError(response.status, errMessage);
+
+          if (errClassification.isAuth) {
+            const authErr = new Error(`Gemini Authentication Failed (${model}): ${errMessage}`);
+            authErr.isAuth = true;
+            throw authErr;
+          }
+
+          if (errClassification.isRateLimit) {
+            const rateErr = new Error("We've hit our AI analysis limit for now, please try again in a few minutes.");
+            rateErr.isRateLimit = true;
+            lastError = rateErr;
+            if (attempt < maxRetries) continue;
+            break; // Try next model fallback tier
+          }
+
+          if (errClassification.isBusy) {
+            const busyErr = new Error('AI service is currently busy due to high demand, please try again in a moment.');
             busyErr.isBusy = true;
             lastError = busyErr;
-
-            if (attempt < maxRetries) {
-              continue;
-            } else {
-              break;
-            }
-          } else {
-            lastError = new Error(`Gemini API Error (${model}): ${errMessage}`);
-            break;
+            if (attempt < maxRetries) continue;
+            break; // Try next model fallback tier
           }
+
+          if (errClassification.isModelNotFound) {
+            const modelErr = new Error(`Model ${model} is not available.`);
+            modelErr.isModelNotFound = true;
+            lastError = modelErr;
+            break; // Try next model fallback tier
+          }
+
+          lastError = new Error(`Gemini API Error (${model}): ${errMessage}`);
+          break;
         }
 
         const data = await response.json();
@@ -295,16 +338,18 @@ async function callGeminiServer(prompt, apiKey) {
         return text;
 
       } catch (err) {
-        if (err.isBusy) {
+        if (err.isAuth) throw err;
+        if (err.isRateLimit || err.isBusy || err.isModelNotFound) {
           lastError = err;
           if (attempt < maxRetries) continue;
           break;
         }
 
-        if (isBusyOrRateLimited(0, err.message)) {
-          const busyErr = new Error('AI service is currently busy, please try again in a moment.');
-          busyErr.isBusy = true;
-          lastError = busyErr;
+        const errClassification = classifyGeminiError(0, err.message);
+        if (errClassification.isRateLimit) {
+          const rateErr = new Error("We've hit our AI analysis limit for now, please try again in a few minutes.");
+          rateErr.isRateLimit = true;
+          lastError = rateErr;
           if (attempt < maxRetries) continue;
           break;
         }
@@ -345,10 +390,43 @@ export default async function handler(req, res) {
     try {
       rawResponse = await callGeminiServer(prompt, apiKey);
     } catch (apiErr) {
-      if (apiErr?.isBusy || apiErr?.message?.includes('currently busy')) {
-        return res.status(503).json({ error: 'AI service is currently busy, please try again in a moment.' });
+      if (apiErr?.isRateLimit) {
+        return res.status(429).json({
+          error: "We've hit our AI analysis limit for now, please try again in a few minutes.",
+          code: 'RATE_LIMIT_EXCEEDED',
+          isRateLimit: true,
+          details: apiErr.message
+        });
       }
-      return res.status(502).json({ error: `AI service call failed: ${apiErr.message}` });
+
+      if (apiErr?.isAuth) {
+        return res.status(401).json({
+          error: "Invalid or unauthorized API key configuration.",
+          code: 'AUTH_ERROR',
+          isAuthError: true
+        });
+      }
+
+      if (apiErr?.isModelNotFound) {
+        return res.status(404).json({
+          error: "The requested AI model is unavailable.",
+          code: 'MODEL_NOT_FOUND',
+          isModelError: true
+        });
+      }
+
+      if (apiErr?.isBusy) {
+        return res.status(503).json({
+          error: "AI service is currently busy due to high demand, please try again in a moment.",
+          code: 'SERVICE_BUSY',
+          isBusy: true
+        });
+      }
+
+      return res.status(502).json({
+        error: `AI service call failed: ${apiErr.message || 'Unknown error'}`,
+        code: 'AI_CALL_FAILED'
+      });
     }
 
     let parsedResult;
@@ -361,11 +439,19 @@ export default async function handler(req, res) {
         rawResponse = await callGeminiServer(retryPrompt, apiKey);
         parsedResult = parseAIJson(rawResponse);
       } catch (secondParseErr) {
+        if (secondParseErr?.isRateLimit) {
+          return res.status(429).json({
+            error: "We've hit our AI analysis limit for now, please try again in a few minutes.",
+            code: 'RATE_LIMIT_EXCEEDED',
+            isRateLimit: true
+          });
+        }
         if (secondParseErr?.isBusy || secondParseErr?.message?.includes('currently busy')) {
-          return res.status(503).json({ error: 'AI service is currently busy, please try again in a moment.' });
+          return res.status(503).json({ error: 'AI service is currently busy, please try again in a moment.', code: 'SERVICE_BUSY' });
         }
         return res.status(500).json({
           error: 'Failed to parse AI response as JSON.',
+          code: 'JSON_PARSE_ERROR',
           details: secondParseErr.message
         });
       }
@@ -374,7 +460,8 @@ export default async function handler(req, res) {
     return res.status(200).json(parsedResult);
   } catch (error) {
     console.error('[api/analyze] Server error:', error);
-    return res.status(500).json({ error: error.message || 'Internal Server Error' });
+    return res.status(500).json({ error: error.message || 'Internal Server Error', code: 'SERVER_ERROR' });
   }
 }
+
 
