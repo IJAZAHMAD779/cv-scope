@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import DotField from '../components/DotField';
 import BorderGlow from '../components/BorderGlow';
 import SpecularButton from '../components/SpecularButton';
+import { FAQ } from '@/components/ui/faq-tabs';
 import {
   Sparkles,
   ArrowRight,
@@ -69,35 +70,49 @@ function TypingEffect() {
 }
 
 export default function HomePage({ onNavigate }) {
-  const [openFaq, setOpenFaq] = useState(null);
-
   const handleNavClick = (e, path) => {
     e.preventDefault();
     onNavigate(path);
   };
 
-  const faqs = [
-    {
-      q: 'What does CV Scope actually check?',
-      a: 'CV Scope analyzes ATS formatting compatibility, clarity score, impact vs. duties ratio, tone feedback, top strengths & weaknesses, bullet point rewrites, and keyword overlap against target job descriptions.'
-    },
-    {
-      q: 'Is it free to use?',
-      a: 'Yes, CV Scope is 100% free to use. There are no credit cards, paid tiers, or subscription paywalls.'
-    },
-    {
-      q: 'Is my resume data stored or private?',
-      a: 'Your document privacy is guaranteed. Resumes are processed ephemerally in server memory during analysis and are never saved to a database, written to disk, or retained.'
-    },
-    {
-      q: 'What file formats are supported?',
-      a: 'CV Scope supports PDF (.pdf) and Microsoft Word (.docx) documents.'
-    },
-    {
-      q: 'Do I need to create an account?',
-      a: 'No account creation or login is required. You can start analyzing your resume immediately.'
-    }
-  ];
+  const faqCategories = {
+    "general": "General",
+    "ats": "ATS & Analysis",
+    "privacy": "Privacy & Security"
+  };
+
+  const faqData = {
+    "general": [
+      {
+        question: "Is CV Scope free to use?",
+        answer: "Yes, CV Scope is 100% free to use. There are no credit cards, paid tiers, or subscription paywalls."
+      },
+      {
+        question: "Do I need to create an account?",
+        answer: "No account creation or login is required. You can start analyzing your resume immediately."
+      },
+      {
+        question: "What file formats are supported?",
+        answer: "CV Scope supports PDF (.pdf) and Microsoft Word (.docx) documents."
+      }
+    ],
+    "ats": [
+      {
+        question: "What does CV Scope actually check?",
+        answer: "CV Scope analyzes ATS formatting compatibility, clarity score, impact vs. duties ratio, tone feedback, top strengths & weaknesses, bullet point rewrites, and keyword overlap against target job descriptions."
+      },
+      {
+        question: "How does the Job Description Matcher work?",
+        answer: "Paste target job descriptions to calculate an instant match score percentage, identify missing skill gaps, and receive tailoring tips."
+      }
+    ],
+    "privacy": [
+      {
+        question: "Is my resume data stored or private?",
+        answer: "Your document privacy is guaranteed. Resumes are processed ephemerally in server memory during analysis and are never saved to a database, written to disk, or retained."
+      }
+    ]
+  };
 
   return (
     <div className="space-y-16 md:space-y-24 pb-16">
@@ -360,39 +375,12 @@ export default function HomePage({ onNavigate }) {
       </section>
 
       {/* 5. FAQ SECTION */}
-      <section className="px-4 max-w-3xl mx-auto space-y-8">
-        <div className="text-center space-y-2">
-          <h2 className="font-heading-1 text-[#000000] dark:text-[#ffffff]">Frequently Asked Questions</h2>
-          <p className="font-body-md text-[#615d59] dark:text-[#a1a1aa]">Everything you need to know about CV Scope.</p>
-        </div>
-
-        <div className="space-y-4">
-          {faqs.map((faq, index) => (
-            <div
-              key={index}
-              className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl border border-[#e6e6e6] dark:border-[#27272a] overflow-hidden transition-all"
-            >
-              <button
-                onClick={() => setOpenFaq(openFaq === index ? null : index)}
-                className="w-full px-6 py-4 text-left font-semibold text-[#000000] dark:text-[#ffffff] flex items-center justify-between focus:outline-none cursor-pointer"
-              >
-                <span>{faq.q}</span>
-                <ChevronDown
-                  className={`w-5 h-5 text-[#615d59] dark:text-[#a1a1aa] transition-transform ${
-                    openFaq === index ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {openFaq === index && (
-                <div className="px-6 pb-4 text-sm text-[#31302e] dark:text-[#a1a1aa] border-t border-[#e6e6e6] dark:border-[#27272a] pt-3 leading-relaxed">
-                  {faq.a}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
+      <FAQ 
+        title="Frequently Asked Questions"
+        subtitle="Everything you need to know"
+        categories={faqCategories}
+        faqData={faqData}
+      />
 
       {/* 6. FINAL CTA Band */}
       <section className="px-4 max-w-4xl mx-auto">
