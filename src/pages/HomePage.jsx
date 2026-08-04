@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import DotField from '../components/DotField';
+import BorderGlow from '../components/BorderGlow';
+import SpecularButton from '../components/SpecularButton';
 import {
   Sparkles,
   ArrowRight,
@@ -100,12 +103,25 @@ export default function HomePage({ onNavigate }) {
     <div className="space-y-16 md:space-y-24 pb-16">
       {/* 1. CREATIVE & EYE-CATCHING HERO SECTION */}
       <section className="relative pt-10 md:pt-20 px-4 overflow-hidden">
-        {/* Subtle Ambient Grid Background Pattern */}
-        <div className="absolute inset-0 bg-[radial-gradient(#e6e6e6_1px,transparent_1px)] [background-size:24px_24px] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] opacity-60 pointer-events-none"></div>
+        {/* Interactive DotField Background Layer */}
+        <div className="absolute inset-0 pointer-events-none z-0">
+          <DotField
+            dotRadius={1.8}
+            dotSpacing={16}
+            bulgeStrength={65}
+            glowRadius={0}
+            sparkle={false}
+            waveAmplitude={0}
+            gradientFrom="rgba(0, 0, 0, 0.45)"
+            gradientTo="rgba(0, 0, 0, 0.25)"
+            darkGradientFrom="rgba(255, 255, 255, 0.45)"
+            darkGradientTo="rgba(255, 255, 255, 0.2)"
+            glowColor="transparent"
+          />
+        </div>
 
         <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
-
-          {/* Extraordinary Display Headline with Contrast Serif & Dynamic Type Box */}
+          {/* Display Headline */}
           <div className="space-y-4">
             <h1 className="font-display-1 text-[#000000] dark:text-[#ffffff] tracking-tight max-w-3xl mx-auto leading-tight">
               Know why your resume gets <br className="hidden sm:block" />
@@ -126,14 +142,26 @@ export default function HomePage({ onNavigate }) {
 
           {/* Primary CTA Button Pair */}
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a
-              href="/analyze"
-              onClick={(e) => handleNavClick(e, '/analyze')}
-              className="w-full sm:w-auto px-8 py-4 rounded-full text-base font-bold bg-[#000000] hover:bg-[#27272a] dark:bg-[#ffffff] dark:hover:bg-[#e4e4e7] text-[#ffffff] dark:text-[#000000] shadow-notion-elevated hover:shadow-notion-soft transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-95 group"
+            <SpecularButton
+              size="lg"
+              radius={9999}
+              tint="#000000"
+              tintOpacity={1}
+              lineColor="#ffffff"
+              baseColor="#525252"
+              textColor="#ffffff"
+              intensity={1.5}
+              shineSize={14}
+              shineFade={35}
+              thickness={1.3}
+              followMouse={true}
+              proximity={300}
+              onClick={() => onNavigate('/analyze')}
+              className="w-full sm:w-auto font-bold"
             >
               <span>Analyze Your Resume Now</span>
-              <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-            </a>
+              <ArrowRight className="w-5 h-5" />
+            </SpecularButton>
 
             <a
               href="#how-it-works"
@@ -147,9 +175,9 @@ export default function HomePage({ onNavigate }) {
             </a>
           </div>
 
-          {/* Interactive Output Visual Preview Mock */}
+          {/* Interactive Output Visual Preview Card */}
           <div className="pt-10 max-w-3xl mx-auto">
-            <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-2xl border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-elevated p-6 text-left space-y-6 transform hover:-translate-y-1 transition-all duration-300">
+            <BorderGlow borderRadius={16} className="p-6 text-left space-y-6 transform hover:-translate-y-1 transition-all duration-300">
               {/* Window Header Bar */}
               <div className="flex items-center justify-between border-b border-[#e6e6e6] dark:border-[#27272a] pb-4">
                 <div className="flex items-center space-x-3">
@@ -202,14 +230,14 @@ export default function HomePage({ onNavigate }) {
                   After: Spearheaded 5+ cross-functional software initiatives delivering 35% efficiency gains.
                 </div>
               </div>
-            </div>
+            </BorderGlow>
           </div>
         </div>
       </section>
 
       {/* 2. TRUST STRIP */}
       <section className="px-4">
-        <div className="max-w-4xl mx-auto bg-[#ffffff] dark:bg-[#18181b] rounded-xl border border-[#e6e6e6] dark:border-[#27272a] p-6 shadow-notion-soft text-center space-y-4">
+        <BorderGlow borderRadius={12} className="max-w-4xl mx-auto p-6 text-center space-y-4">
           <p className="text-xs font-semibold text-[#615d59] dark:text-[#a1a1aa] tracking-widest uppercase">
             Built with real hiring and ATS criteria in mind
           </p>
@@ -231,7 +259,7 @@ export default function HomePage({ onNavigate }) {
               Action Verb Rewrites
             </span>
           </div>
-        </div>
+        </BorderGlow>
       </section>
 
       {/* 3. HOW IT WORKS */}
@@ -243,7 +271,7 @@ export default function HomePage({ onNavigate }) {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Step 1 */}
-          <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl p-6 border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft space-y-4">
+          <BorderGlow borderRadius={12} className="p-6 space-y-4">
             <div className="w-10 h-10 rounded-full bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] font-bold flex items-center justify-center">
               <Upload className="w-5 h-5" />
             </div>
@@ -251,10 +279,10 @@ export default function HomePage({ onNavigate }) {
             <p className="text-sm text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
               Drag and drop your PDF or DOCX file. Text is extracted safely right in your browser.
             </p>
-          </div>
+          </BorderGlow>
 
           {/* Step 2 */}
-          <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl p-6 border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft space-y-4">
+          <BorderGlow borderRadius={12} className="p-6 space-y-4">
             <div className="w-10 h-10 rounded-full bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] font-bold flex items-center justify-center">
               <Cpu className="w-5 h-5" />
             </div>
@@ -262,10 +290,10 @@ export default function HomePage({ onNavigate }) {
             <p className="text-sm text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
               AI evaluates your formatting readability, skill density, impact metrics, and job match compatibility.
             </p>
-          </div>
+          </BorderGlow>
 
           {/* Step 3 */}
-          <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl p-6 border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft space-y-4">
+          <BorderGlow borderRadius={12} className="p-6 space-y-4">
             <div className="w-10 h-10 rounded-full bg-[#000000] dark:bg-[#ffffff] text-[#ffffff] dark:text-[#000000] font-bold flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5" />
             </div>
@@ -273,7 +301,7 @@ export default function HomePage({ onNavigate }) {
             <p className="text-sm text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
               Receive your numerical scores, bullet point rewrites, missing skill lists, and actionable career feedback.
             </p>
-          </div>
+          </BorderGlow>
         </div>
       </section>
 
@@ -286,7 +314,7 @@ export default function HomePage({ onNavigate }) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Feature 1 */}
-          <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl p-6 border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft space-y-3">
+          <BorderGlow borderRadius={12} className="p-6 space-y-3">
             <div className="w-9 h-9 rounded-lg bg-[#f6f5f4] dark:bg-[#27272a] text-[#000000] dark:text-[#ffffff] border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center justify-center font-bold">
               <FileCheck className="w-5 h-5" />
             </div>
@@ -294,10 +322,10 @@ export default function HomePage({ onNavigate }) {
             <p className="text-sm text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
               Verifies that Applicant Tracking System (ATS) parsers can clean and structure your document without dropping key content or experience sections.
             </p>
-          </div>
+          </BorderGlow>
 
           {/* Feature 2 */}
-          <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl p-6 border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft space-y-3">
+          <BorderGlow borderRadius={12} className="p-6 space-y-3">
             <div className="w-9 h-9 rounded-lg bg-[#f6f5f4] dark:bg-[#27272a] text-[#000000] dark:text-[#ffffff] border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center justify-center font-bold">
               <Layers className="w-5 h-5" />
             </div>
@@ -305,10 +333,10 @@ export default function HomePage({ onNavigate }) {
             <p className="text-sm text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
               Analyzes technical tools, hard competencies, and soft skill coverage so recruiters spot your qualifications during candidate screening.
             </p>
-          </div>
+          </BorderGlow>
 
           {/* Feature 3 */}
-          <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl p-6 border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft space-y-3">
+          <BorderGlow borderRadius={12} className="p-6 space-y-3">
             <div className="w-9 h-9 rounded-lg bg-[#f6f5f4] dark:bg-[#27272a] text-[#000000] dark:text-[#ffffff] border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center justify-center font-bold">
               <Sparkles className="w-5 h-5" />
             </div>
@@ -316,10 +344,10 @@ export default function HomePage({ onNavigate }) {
             <p className="text-sm text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
               Converts passive task lists into compelling achievement statements driven by strong action verbs and quantified impact metrics.
             </p>
-          </div>
+          </BorderGlow>
 
           {/* Feature 4 */}
-          <div className="bg-[#ffffff] dark:bg-[#18181b] rounded-xl p-6 border border-[#e6e6e6] dark:border-[#27272a] shadow-notion-soft space-y-3">
+          <BorderGlow borderRadius={12} className="p-6 space-y-3">
             <div className="w-9 h-9 rounded-lg bg-[#f6f5f4] dark:bg-[#27272a] text-[#000000] dark:text-[#ffffff] border border-[#e6e6e6] dark:border-[#3f3f46] flex items-center justify-center font-bold">
               <Crosshair className="w-5 h-5" />
             </div>
@@ -327,7 +355,7 @@ export default function HomePage({ onNavigate }) {
             <p className="text-sm text-[#615d59] dark:text-[#a1a1aa] leading-relaxed">
               Paste target job descriptions to calculate an instant match score percentage, identify missing skill gaps, and receive tailoring tips.
             </p>
-          </div>
+          </BorderGlow>
         </div>
       </section>
 
@@ -366,26 +394,26 @@ export default function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* 6. FINAL CTA (Pure Black & White Monochromatic Band) */}
+      {/* 6. FINAL CTA Band */}
       <section className="px-4 max-w-4xl mx-auto">
-        <div className="bg-[#000000] dark:bg-[#18181b] text-[#ffffff] rounded-2xl p-8 sm:p-12 text-center space-y-6 shadow-notion-elevated border border-[#000000] dark:border-[#27272a]">
-          <h2 className="font-display-2 text-[#ffffff] max-w-xl mx-auto">
+        <BorderGlow borderRadius={16} className="p-8 sm:p-12 text-center space-y-6">
+          <h2 className="font-display-2 text-[#000000] dark:text-[#ffffff] max-w-xl mx-auto">
             Ready to optimize your resume for recruiters?
           </h2>
-          <p className="text-sm sm:text-base text-[#ffffff]/80 max-w-lg mx-auto">
+          <p className="text-sm sm:text-base text-[#615d59] dark:text-[#a1a1aa] max-w-lg mx-auto">
             Stop guessing why your application was ignored. Get instant AI resume feedback and job match scoring now.
           </p>
           <div>
             <a
               href="/analyze"
               onClick={(e) => handleNavClick(e, '/analyze')}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-base font-semibold bg-[#ffffff] hover:bg-[#f6f5f4] text-[#000000] shadow-notion-soft transition-all duration-200 cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-base font-semibold bg-[#000000] hover:bg-[#27272a] dark:bg-[#ffffff] dark:hover:bg-[#e4e4e7] text-[#ffffff] dark:text-[#000000] shadow-notion-soft transition-all duration-200 cursor-pointer active:scale-95"
             >
               <span>Try Now</span>
               <ArrowRight className="w-5 h-5" />
             </a>
           </div>
-        </div>
+        </BorderGlow>
       </section>
     </div>
   );

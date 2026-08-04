@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
 import { getCombinedResumeReport, getJDMatch, getAIFeedback } from '../utils/resumeAI';
+import BorderGlow from './BorderGlow';
 
 // Configure PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
@@ -434,7 +435,7 @@ export default function ResumeUpload() {
 
       {/* Extracted Text Output Area */}
       {extractedText && (
-        <div className="bg-[#ffffff] dark:bg-[#18181b] border border-[#e6e6e6] dark:border-[#27272a] rounded-xl p-6 shadow-notion-soft space-y-3">
+        <BorderGlow borderRadius={12} className="p-6 space-y-3">
           <div className="flex items-center justify-between border-b border-[#e6e6e6] dark:border-[#27272a] pb-3">
             <div className="flex items-center space-x-2">
               <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
@@ -453,11 +454,11 @@ export default function ResumeUpload() {
           <pre className="max-h-60 overflow-y-auto p-4 bg-[#f6f5f4] dark:bg-[#09090b] text-[#31302e] dark:text-[#e4e4e7] font-mono text-xs leading-relaxed rounded-md border border-[#e6e6e6] dark:border-[#27272a] whitespace-pre-wrap wrap-break-word">
             {extractedText}
           </pre>
-        </div>
+        </BorderGlow>
       )}
 
       {/* Job Description Matcher Container */}
-      <div className="bg-[#ffffff] dark:bg-[#18181b] border border-[#e6e6e6] dark:border-[#27272a] rounded-xl p-6 sm:p-8 shadow-notion-soft space-y-5" id="jd-matcher">
+      <BorderGlow borderRadius={12} className="p-6 sm:p-8 space-y-5" id="jd-matcher">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e6e6e6] dark:border-[#27272a] pb-4">
           <div className="space-y-1">
             <h3 className="font-heading-3 text-[#000000] dark:text-[#ffffff] flex items-center gap-2">
@@ -640,7 +641,7 @@ export default function ResumeUpload() {
             )}
           </div>
         )}
-      </div>
+      </BorderGlow>
 
       {/* Combined Analysis Report Cards */}
       {report && (

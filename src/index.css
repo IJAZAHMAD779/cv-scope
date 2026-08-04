@@ -2,8 +2,50 @@
 
 @variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-canvas-soft: var(--canvas-soft);
+  --color-hairline: var(--hairline);
+}
+
 @layer base {
   :root {
+    --background: #f6f5f4;
+    --foreground: #000000;
+    --canvas-soft: #f6f5f4;
+    --hairline: #e6e6e6;
+    --primary: #000000;
+    --primary-foreground: #ffffff;
+    --secondary: #f4f4f5;
+    --secondary-foreground: #18181b;
+    --muted: #f4f4f5;
+    --muted-foreground: #615d59;
+    --accent: #f4f4f5;
+    --accent-foreground: #18181b;
+    --popover: #ffffff;
+    --popover-foreground: #000000;
+    --border: #e6e6e6;
+    --input: #e6e6e6;
+    --ring: #000000;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+
     --color-primary: #000000;
     --color-primary-active: #18181b;
     --color-secondary: #000000;
@@ -18,6 +60,26 @@
   }
 
   .dark {
+    --background: #09090b;
+    --foreground: #ffffff;
+    --canvas-soft: #09090b;
+    --hairline: #27272a;
+    --primary: #ffffff;
+    --primary-foreground: #000000;
+    --secondary: #27272a;
+    --secondary-foreground: #fafafa;
+    --muted: #27272a;
+    --muted-foreground: #a1a1aa;
+    --accent: #27272a;
+    --accent-foreground: #fafafa;
+    --popover: #18181b;
+    --popover-foreground: #ffffff;
+    --border: #27272a;
+    --input: #27272a;
+    --ring: #ffffff;
+    --destructive: #7f1d1d;
+    --destructive-foreground: #ffffff;
+
     --color-primary: #ffffff;
     --color-primary-active: #e4e4e7;
     --color-secondary: #18181b;
@@ -34,12 +96,11 @@
 
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: var(--color-canvas-soft);
-    color: var(--color-ink);
+    background-color: var(--background);
+    color: var(--foreground);
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
-
 
 /* Notion Typography Scale & Tracking */
 .font-display-1 {
@@ -148,4 +209,3 @@
               0 4px 12px rgba(0, 0, 0, 0.03),
               0 23px 52px rgba(0, 0, 0, 0.05);
 }
-
