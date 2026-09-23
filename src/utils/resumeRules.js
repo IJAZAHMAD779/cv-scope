@@ -110,10 +110,6 @@ export function analyzeResume(text) {
     .map((chunk) => chunk.trim().slice(0, 300))
     .filter(Boolean);
 
-  // Log bullet extraction sanity check
-  console.log(`[Resume Analyzer] Found ${bulletChunks.length} bullet chunk(s).`);
-  console.log('[Resume Analyzer] First 5 bullet chunks:', bulletChunks.slice(0, 5));
-
   const totalBullets = bulletChunks.length;
 
   // Regex to detect numbers/metrics in bullet points (e.g. 50%, $10k, 100+, 200)

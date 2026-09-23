@@ -15,8 +15,7 @@ import {
   CheckCircle2,
   FileCheck,
   Layers,
-  Crosshair,
-  ChevronDown
+  Crosshair
 } from 'lucide-react';
 
 const TYPING_PHRASES = [

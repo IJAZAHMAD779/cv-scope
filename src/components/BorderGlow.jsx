@@ -59,7 +59,6 @@ const BorderGlow = ({
   borderRadius = 16,
   glowRadius = 35,
   glowIntensity = 1.0,
-  coneSpread = 30,
   animated = false,
   colors = ['#fbbf24', '#f59e0b', '#d97706'], // Warm Gold, Luminous Amber, Deep Gold
   fillOpacity = 0.4,
@@ -67,7 +66,6 @@ const BorderGlow = ({
   const cardRef = useRef(null);
   const [isHovered, setIsHovered] = useState(false);
   const [cursorPos, setCursorPos] = useState({ x: 150, y: 150, px: 50, py: 50 });
-  const [cursorAngle, setCursorAngle] = useState(45);
   const [edgeProximity, setEdgeProximity] = useState(0);
   const [sweepActive, setSweepActive] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -99,17 +97,6 @@ const BorderGlow = ({
     return Math.min(Math.max(1 / Math.min(kx, ky), 0), 1);
   }, [getCenterOfElement]);
 
-  const getCursorAngle = useCallback((el, x, y) => {
-    const [cx, cy] = getCenterOfElement(el);
-    const dx = x - cx;
-    const dy = y - cy;
-    if (dx === 0 && dy === 0) return 0;
-    const radians = Math.atan2(dy, dx);
-    let degrees = radians * (180 / Math.PI) + 90;
-    if (degrees < 0) degrees += 360;
-    return degrees;
-  }, [getCenterOfElement]);
-
   const handlePointerMove = useCallback((e) => {
     if (!isDarkMode) return;
     const card = cardRef.current;
@@ -119,27 +106,21 @@ const BorderGlow = ({
     const y = e.clientY - rect.top;
     setCursorPos({ x, y, px: (x / rect.width) * 100, py: (y / rect.height) * 100 });
     setEdgeProximity(getEdgeProximity(card, x, y));
-    setCursorAngle(getCursorAngle(card, x, y));
-  }, [getEdgeProximity, getCursorAngle, isDarkMode]);
+  }, [getEdgeProximity, isDarkMode]);
 
   useEffect(() => {
     if (!animated || !isDarkMode) return;
-    const angleStart = 110;
-    const angleEnd = 465;
-    setSweepActive(true);
-    setCursorAngle(angleStart);
 
-    animateValue({ duration: 500, onUpdate: v => setEdgeProximity(v / 100) });
-    animateValue({ ease: easeInCubic, duration: 1500, end: 50, onUpdate: v => {
-      setCursorAngle((angleEnd - angleStart) * (v / 100) + angleStart);
-    }});
-    animateValue({ ease: easeOutCubic, delay: 1500, duration: 2250, start: 50, end: 100, onUpdate: v => {
-      setCursorAngle((angleEnd - angleStart) * (v / 100) + angleStart);
-    }});
-    animateValue({ ease: easeInCubic, delay: 2500, duration: 1500, start: 100, end: 0,
-      onUpdate: v => setEdgeProximity(v / 100),
-      onEnd: () => setSweepActive(false),
-    });
+    const timer = setTimeout(() => {
+      setSweepActive(true);
+      animateValue({ duration: 500, onUpdate: v => setEdgeProximity(v / 100) });
+      animateValue({ ease: easeInCubic, delay: 2500, duration: 1500, start: 100, end: 0,
+        onUpdate: v => setEdgeProximity(v / 100),
+        onEnd: () => setSweepActive(false),
+      });
+    }, 0);
+
+    return () => clearTimeout(timer);
   }, [animated, isDarkMode]);
 
   const colorSensitivity = edgeSensitivity + 15;

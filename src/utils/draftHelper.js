@@ -41,7 +41,7 @@ export function applySingleRewrite(rawText, original, improved) {
 
   // Strategy 2: Whitespace-Normalized Regex Match
   // Replace spaces/tabs/newlines in original text with flexible \s+ pattern
-  const strippedOrig = cleanOrig.replace(/^[•◦▪\u2022\u25e6\u25aa\u25cf\u2023\u2043\u2219\-\*\s]+/, '');
+  const strippedOrig = cleanOrig.replace(/^[•◦▪\u2022\u25e6\u25aa\u25cf\u2023\u2043\u2219\-*\s]+/, '');
   const escapedWords = strippedOrig.split(/\s+/).filter(Boolean).map(escapeRegex);
 
   if (escapedWords.length > 0) {
@@ -53,7 +53,7 @@ export function applySingleRewrite(rawText, original, improved) {
     if (flexMatch && flexMatch[0]) {
       const matchText = flexMatch[0];
       // Preserve leading bullet character if present in original raw match
-      const leadingBullet = matchText.match(/^[•◦▪\u2022\u25e6\u25aa\u25cf\u2023\u2043\u2219\-\*]\s*/);
+      const leadingBullet = matchText.match(/^[•◦▪\u2022\u25e6\u25aa\u25cf\u2023\u2043\u2219\-*]\s*/);
       const replacement = leadingBullet ? `${leadingBullet[0]}${cleanImp}` : cleanImp;
 
       return {

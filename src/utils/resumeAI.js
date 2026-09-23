@@ -70,7 +70,6 @@ export async function getAIFeedback(resumeText) {
 
   try {
     const data = await callBackendAnalyze({ resumeText, type: 'feedback' });
-    console.log('[resumeAI] Successfully received feedback from serverless /api/analyze! Raw:', data);
     return data;
   } catch (serverlessError) {
     console.error('[resumeAI] /api/analyze serverless call failed:', serverlessError.message);
@@ -111,7 +110,6 @@ export async function getJDMatch(resumeText, jobDescription) {
 
   try {
     const data = await callBackendAnalyze({ resumeText, jobDescription, type: 'jdMatch' });
-    console.log('[resumeAI] Successfully received JD match from serverless /api/analyze! Raw:', data);
     return data;
   } catch (serverlessError) {
     console.error('[resumeAI] /api/analyze serverless call failed:', serverlessError.message);
