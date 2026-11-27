@@ -162,11 +162,13 @@ will take a few seconds.
 
 - **The Playwright suite is not verified yet.** The eight specs run in CI on
   every push, but this development sandbox blocks the browser download, so they
-  cannot be run here. The first CI run failed in that job on ambiguous locators
-  (`getByText("Saved")` matches every ancestor); the specs now use scoped
-  `data-testid` hooks and fail with a readable message if the preview never
-  renders. Treat the browser flow as unverified until a CI run for the current
-  commit is green.
+  cannot be run here. Two CI runs have failed in that job; the check-run
+  annotations named the causes, which are fixed: ambiguous locators were
+  replaced with `data-testid` hooks, the specs no longer read the SVG's inline
+  CSS when checking text order, and a real bug was found — a reload within
+  300 ms of an edit lost that edit, so the draft is now flushed on `pagehide`.
+  Treat the browser flow as unverified until a CI run for the current commit is
+  green.
 - Behaviour in Safari and Firefox. Only Chromium is configured.
 - Real ATS parsers. The tests show that the PDF carries selectable text,
   correct reading order and link annotations, which is what such systems need,

@@ -54,6 +54,14 @@ describe("App with the real engine", () => {
     expect(svg.textContent).toContain("EXPERIENCE");
     // Vector output: paths for the section rules, not a raster image.
     expect(svg.querySelectorAll("path").length).toBeGreaterThan(0);
+
+    // The SVG ships an inline stylesheet, which is why the E2E specs strip it
+    // before asserting on text order.
+    expect(svg.querySelector("style")).toBeTruthy();
+    const textOnly = svg.cloneNode(true) as Element;
+    textOnly.querySelectorAll("style").forEach((node) => node.remove());
+    expect(textOnly.textContent).toContain("ALEX RIVERA");
+    expect(textOnly.textContent).not.toContain("pointer-events");
     expect(screen.queryByText(/could not be rendered/)).toBeNull();
   }, 40_000);
 

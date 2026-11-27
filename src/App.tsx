@@ -54,6 +54,9 @@ export default function App() {
   const [sampleBannerDismissed, setSampleBannerDismissed] = useState(false);
   /** Set right after "clear all data" so the blank resume is not written back. */
   const skipNextSave = useRef(false);
+  /** Latest draft, for the unload handlers below. */
+  const latestResume = useRef(resume);
+  latestResume.current = resume;
 
   const issues = useMemo(() => validateResume(resume), [resume]);
   const isSample = useMemo(() => isSampleResume(resume), [resume]);
@@ -82,6 +85,24 @@ export default function App() {
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [resume]);
+
+  // The debounced save leaves a window in which closing the tab (or reloading)
+  // would lose the last edit. Flush the draft when the page is hidden.
+  useEffect(() => {
+    const flush = () => {
+      if (skipNextSave.current) return;
+      saveDraft(latestResume.current);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
 
   // Warn before leaving with unsaved changes.
   useEffect(() => {

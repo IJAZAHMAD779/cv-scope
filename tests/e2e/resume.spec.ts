@@ -35,9 +35,31 @@ async function waitForPreview(page: Page) {
   }
 }
 
-/** Text currently shown in the resume preview. */
+/**
+ * Text currently shown in the resume preview.
+ *
+ * The SVG carries an inline <style> block, so `textContent` of the whole
+ * element starts with CSS. Cloning and dropping the styles keeps only the
+ * resume text, which makes assertions about order meaningful.
+ */
 async function previewText(page: Page): Promise<string> {
-  return (await page.locator(".resume-preview svg").first().textContent()) ?? "";
+  return page.evaluate(() => {
+    const svg = document.querySelector(".resume-preview svg");
+    if (!svg) return "";
+    const clone = svg.cloneNode(true) as Element;
+    clone.querySelectorAll("style").forEach((node) => node.remove());
+    return clone.textContent ?? "";
+  });
+}
+
+/** Waits until the draft has been written to localStorage. */
+async function waitForStoredDraft(page: Page, needle: string) {
+  await expect
+    .poll(
+      () => page.evaluate(() => localStorage.getItem("resume-generator/draft") ?? ""),
+      { timeout: 20_000, message: `the stored draft should contain ${needle}` },
+    )
+    .toContain(needle);
 }
 
 async function waitForPreviewText(page: Page, needle: string) {
@@ -73,6 +95,7 @@ test.describe("resume editor", () => {
     await expect(page.getByTestId("sample-banner")).toHaveCount(0);
 
     // The blank start survives a reload instead of bringing the sample back.
+    await waitForStoredDraft(page, '"name": ""');
     await page.reload();
     await expect(page.getByLabel("Full name")).toHaveValue("");
   });
@@ -82,7 +105,7 @@ test.describe("resume editor", () => {
     await waitForPreview(page);
 
     await page.getByLabel("Full name").fill("Ada Lovelace");
-    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    await waitForStoredDraft(page, "Ada Lovelace");
 
     await page.reload();
     await expect(page.getByLabel("Full name")).toHaveValue("Ada Lovelace");
@@ -101,11 +124,19 @@ test.describe("resume editor", () => {
     await roles.last().fill("Staff Engineer");
     await waitForPreviewText(page, "Staff Engineer");
 
-    // Move it above the previous entry.
+    // Move it above the previous entry: it now sits between the first and
+    // second sample entries (Northwind, then Staff, then Contoso).
     await page.getByRole("button", { name: "Move experience 3 up" }).click();
-    await expect.poll(async () => previewText(page), { timeout: 30_000 }).toMatch(
-      /Staff Engineer[\s\S]*Senior Software Engineer/,
-    );
+    await expect
+      .poll(
+        async () => {
+          const text = await previewText(page);
+          const staff = text.indexOf("Staff Engineer");
+          return staff > text.indexOf("Northwind Systems") && staff < text.indexOf("Contoso Data");
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
 
     // Reorder a whole section: Education above Summary.
     await page.getByRole("button", { name: "Move section Education up" }).click();
@@ -163,6 +194,7 @@ test.describe("resume editor", () => {
     expect(await previewText(page)).toBe(before);
 
     // Nothing was lost: the draft still holds what was typed.
+    await waitForStoredDraft(page, "javascript:alert(1)");
     await page.reload();
     await expect(page.getByLabel("URL").first()).toHaveValue("javascript:alert(1)");
   });
@@ -171,7 +203,7 @@ test.describe("resume editor", () => {
     await page.goto("/");
     await waitForPreview(page);
     await page.getByLabel("Full name").fill("Backup Person");
-    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    await waitForStoredDraft(page, "Backup Person");
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download JSON backup" }).click();
@@ -194,7 +226,7 @@ test.describe("resume editor", () => {
     await page.goto("/");
     await waitForPreview(page);
     await page.getByLabel("Full name").fill("Untouched Person");
-    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    await waitForStoredDraft(page, "Untouched Person");
 
     await page.setInputFiles('input[type="file"]', {
       name: "notes.json",

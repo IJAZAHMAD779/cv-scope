@@ -115,6 +115,21 @@ describe("editor", () => {
     expect(screen.getByText("Saved")).toBeTruthy();
   });
 
+  it("saves immediately when the page is hidden", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.clear(nameInput());
+    await user.type(nameInput(), "Flush Person");
+
+    // The debounced save has not necessarily run yet; hiding the page must not
+    // lose the edit.
+    window.dispatchEvent(new Event("pagehide"));
+
+    const decoded = decodeResume(localStorage.getItem(STORAGE_KEY) ?? "");
+    expect(decoded.ok && decoded.resume.basics.name).toBe("Flush Person");
+  });
+
   it("adds an experience entry and shows it in the preview", async () => {
     const user = userEvent.setup();
     render(<App />);
