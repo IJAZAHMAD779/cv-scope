@@ -9,6 +9,8 @@
  */
 import {
   createId,
+  DEFAULT_TEMPLATE_ID,
+  TEMPLATE_IDS,
   normalizeUrl,
   resumeSchema,
   type CustomSection,
@@ -17,6 +19,7 @@ import {
   type Project,
   type Resume,
   type SkillGroup,
+  type TemplateId,
 } from "./resume";
 import { normalizeResume } from "./sections";
 
@@ -47,6 +50,17 @@ const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value.slic
 
 const asTextList = (value: unknown): string[] =>
   asList(value).filter((item): item is string => typeof item === "string");
+
+/**
+ * Unknown or missing template names open in the default template, so an older
+ * backup never fails to load just because it predates template switching.
+ */
+function coerceTemplate(raw: unknown): TemplateId {
+  const value = asText(raw);
+  return (TEMPLATE_IDS as readonly string[]).includes(value)
+    ? (value as TemplateId)
+    : DEFAULT_TEMPLATE_ID;
+}
 
 function coerceLink(raw: unknown): Link {
   const value = asObject(raw);
@@ -109,6 +123,7 @@ export function coerceResume(raw: unknown): Resume {
   const basics = asObject(value.basics);
   const resume: Resume = {
     version: 1,
+    template: coerceTemplate(value.template),
     basics: {
       name: asText(basics.name),
       headline: asText(basics.headline),

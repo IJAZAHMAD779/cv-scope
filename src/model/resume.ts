@@ -10,6 +10,17 @@
  */
 import { z } from "zod";
 
+/**
+ * Templates the app can render.
+ *
+ * The first entry is the default, which is also what a draft or backup written
+ * before templates existed decodes to — older data therefore opens in
+ * FAANGPath, exactly as it was saved.
+ */
+export const TEMPLATE_IDS = ["faangpath", "engineeringresumes"] as const;
+export type TemplateId = (typeof TEMPLATE_IDS)[number];
+export const DEFAULT_TEMPLATE_ID: TemplateId = "faangpath";
+
 /** Link schemes we are willing to emit into a PDF or DOCX. */
 export const ALLOWED_LINK_PROTOCOLS = ["http:", "https:", "mailto:"] as const;
 
@@ -103,6 +114,11 @@ export type StandardSection = (typeof STANDARD_SECTIONS)[number];
 
 export const resumeSchema = z.object({
   version: z.literal(1),
+  /**
+   * Which PDF template to use. Defaulted rather than required so that drafts
+   * and backups saved before templates existed still load.
+   */
+  template: z.enum(TEMPLATE_IDS).default(DEFAULT_TEMPLATE_ID),
   basics: z.object({
     name: text(120),
     /** Optional line under the name, e.g. "Software Engineer". */
@@ -159,6 +175,7 @@ export function serializeResume(resume: Resume): string {
 export function createEmptyResume(): Resume {
   return {
     version: 1,
+    template: DEFAULT_TEMPLATE_ID,
     basics: {
       name: "",
       headline: "",

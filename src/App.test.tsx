@@ -405,6 +405,7 @@ describe("DOCX export", () => {
 /** Kept outside the test so the backup fixture is easy to read. */
 const sampleForTest = {
   version: 1 as const,
+  template: "faangpath" as const,
   basics: { name: "Alex Rivera", headline: "", email: "", phone: "", location: "", links: [] },
   summary: "",
   education: [],

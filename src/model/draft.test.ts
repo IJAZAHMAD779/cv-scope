@@ -99,3 +99,35 @@ describe("coerceResume", () => {
     expect(resume.experience[0]?.id).toBeTruthy();
   });
 });
+
+describe("template preference in saved data", () => {
+  it("survives a save and a reload", () => {
+    const chosen = { ...sampleResume, template: "engineeringresumes" as const };
+    const decoded = decodeResume(encodeResume(chosen));
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect(decoded.resume.template).toBe("engineeringresumes");
+    expect(decoded.repaired).toBe(false);
+  });
+
+  it("writes the choice into the backup file itself", () => {
+    const backup = encodeResume({ ...sampleResume, template: "engineeringresumes" });
+    expect(backup).toContain('"template": "engineeringresumes"');
+  });
+
+  it("opens drafts written before templates existed in FAANGPath", () => {
+    const { template: _template, ...older } = sampleResume;
+    const decoded = decodeResume(JSON.stringify({ app: "resume-generator", format: 1, savedAt: "2025-01-01T00:00:00.000Z", resume: older }));
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect(decoded.resume.template).toBe("faangpath");
+    // Nothing else was changed by the addition.
+    expect(decoded.resume.basics.name).toBe(sampleResume.basics.name);
+    expect(decoded.resume.sectionOrder).toEqual(sampleResume.sectionOrder);
+  });
+
+  it("falls back to FAANGPath for an unknown template name", () => {
+    const crafted = decodeResume(JSON.stringify({ ...sampleResume, template: "something-newer" }));
+    expect(crafted.ok && crafted.resume.template).toBe("faangpath");
+  });
+});

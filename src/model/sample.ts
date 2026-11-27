@@ -2,10 +2,11 @@
  * Sample resume used for the phase-1 proof of concept and by the tests.
  * Content is fictional.
  */
-import type { Resume } from "./resume";
+import { DEFAULT_TEMPLATE_ID, type Resume } from "./resume";
 
 export const sampleResume: Resume = {
   version: 1,
+  template: DEFAULT_TEMPLATE_ID,
   basics: {
     name: "Alex Rivera",
     headline: "",
@@ -84,13 +85,22 @@ export const sampleResume: Resume = {
   sectionOrder: ["summary", "education", "skills", "experience", "projects", "custom:custom_1"],
 };
 
-/** Serialised once so the check below is cheap and stable. */
-const SAMPLE_JSON = JSON.stringify(sampleResume);
+/**
+ * Serialised once so the check below is cheap and stable. The template is left
+ * out: switching PDF templates does not change a single word of the content, so
+ * the sample must still be labelled as the sample afterwards.
+ */
+function contentJson(resume: Resume): string {
+  const { template: _template, ...content } = resume;
+  return JSON.stringify(content);
+}
+
+const SAMPLE_CONTENT_JSON = contentJson(sampleResume);
 
 /**
  * True when the editor still holds the untouched sample. The UI uses this to
  * label sample content and to offer "start blank" without a scary confirmation.
  */
 export function isSampleResume(resume: Resume): boolean {
-  return JSON.stringify(resume) === SAMPLE_JSON;
+  return contentJson(resume) === SAMPLE_CONTENT_JSON;
 }

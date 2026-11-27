@@ -81,3 +81,32 @@ describe("serializeResume", () => {
     expect(JSON.parse(serializeResume(sampleResume)).basics.name).toBe("Alex Rivera");
   });
 });
+
+describe("template", () => {
+  it("defaults to FAANGPath when the field is missing", () => {
+    const { template: _template, ...withoutTemplate } = sampleResume;
+    const parsed = parseResume(withoutTemplate);
+    expect(parsed.template).toBe("faangpath");
+  });
+
+  it("keeps an explicitly chosen template", () => {
+    expect(parseResume({ ...sampleResume, template: "engineeringresumes" }).template).toBe(
+      "engineeringresumes",
+    );
+  });
+
+  it("rejects a template this build cannot render", () => {
+    expect(() => parseResume({ ...sampleResume, template: "moderncv" })).toThrow(/Invalid resume data/);
+  });
+
+  it("is part of the JSON handed to the template", () => {
+    const json = JSON.parse(serializeResume({ ...sampleResume, template: "engineeringresumes" })) as {
+      template: string;
+    };
+    expect(json.template).toBe("engineeringresumes");
+  });
+
+  it("is part of a blank resume", () => {
+    expect(createEmptyResume().template).toBe("faangpath");
+  });
+});
