@@ -35,8 +35,19 @@ is loaded from a CDN at runtime.
 - Ported to Typst; the changes are listed in
   [`licenses/FAANGPATH-SIMPLE.md`](licenses/FAANGPATH-SIMPLE.md).
 
+## docx (DOCX export)
+
+- `docx` 9.16.1 — writes the Word file in the browser.
+- Licence: MIT — see [`licenses/docx.md`](licenses/docx.md).
+- Upstream: <https://github.com/dolanmiu/docx>
+- Its transitive dependency `fflate` (0.8.3, MIT) zips the package; `fflate` is
+  also a development dependency here, because the tests unzip the output.
+- Loaded as a separate chunk, from this app's own origin, only when the user
+  presses **Download DOCX**.
+
 ## npm dependencies
 
-Runtime: React, React DOM, Zod, Tailwind CSS, typst.ts packages.
-Development: Vite, TypeScript, Vitest, pdfjs-dist (used only in tests).
+Runtime: React, React DOM, Zod, Tailwind CSS, typst.ts packages, docx.
+Development: Vite, TypeScript, Vitest, Playwright, pdfjs-dist and fflate (used
+only in tests).
 Their licences are recorded in `package-lock.json` and in each package.

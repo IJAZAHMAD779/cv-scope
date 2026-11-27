@@ -6,8 +6,8 @@ selectable text — or an editable DOCX.
 
 No account, no backend, no database, no AI. Resume data never leaves the device.
 
-**Status: phase 2 (editor).** One template, a full editor with autosave, a live
-preview, PDF export, and JSON backup/restore. DOCX export and the remaining
+**Status: phase 3 (DOCX export).** One template, a full editor with autosave, a
+live preview, PDF export, an editable DOCX export, and JSON backup/restore. More
 templates are planned — see [Roadmap](#roadmap).
 
 ![FAANGPath Simple template rendered by the app](docs/sample-faangpath.png)
@@ -36,6 +36,8 @@ resume data (TypeScript)  ──►  Zod validation  ──►  JSON string
                                     ▼
                     vector artifact ──► SVG preview
                                     └─► PDF file
+
+resume data ──► block description ──► docx (loaded on demand) ──► .docx file
 ```
 
 The data model is independent of templates. A template is a single Typst program
@@ -65,12 +67,15 @@ and `mailto` by the schema before they reach a template.
 | `src/components/` | Preview pane, backup menu, download helpers |
 | `src/templates/faangpath.typ` | Typst port of the FAANGPath Simple layout |
 | `src/templates/registry.ts` | Template metadata, licences and credit |
+| `src/docx/blocks.ts` | Resume → document blocks: order, headings, skipped blanks, link safety |
+| `src/docx/render.ts` | Blocks → Word document (headings, bullets, tab-aligned dates) |
+| `src/docx/export.ts` | Lazily loads `docx` and packs the file |
 | `src/typst/engine.ts` | Environment-agnostic compiler/renderer wrapper |
 | `src/typst/browser.ts` | Same-origin wasm and font loading for the browser |
 | `scripts/prepare-typst-wasm.mjs` | Copies the wasm modules into `public/typst/` |
 | `src/App.tsx` | Preview, render status and PDF download |
 | `licenses/` | Licence texts and attribution for templates and fonts |
-| `docs/` | Rendered example output |
+| `docs/` | Rendered example output and [the DOCX export](docs/docx-export.md) |
 | `tests/e2e/` | Playwright specs for the main flows |
 | `.github/workflows/ci.yml` | CI: build, unit tests, Playwright |
 
@@ -80,7 +85,7 @@ and `mailto` by the schema before they reach a template.
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # type-check + production build into dist/
-npm test         # Vitest: schema tests and real PDF assertions
+npm test         # Vitest: schema, editor, real PDF assertions, DOCX XML
 ```
 
 `dev`, `build` and the wasm copy run through `scripts/prepare-typst-wasm.mjs`,
@@ -116,12 +121,32 @@ Requires Node 20 or newer.
   overwrite it: it starts from a blank resume and offers the raw saved data for
   download.
 
+## DOCX export
+
+**Download DOCX** writes an editable Word document from the same data as the
+PDF, in the browser. It has one column, real paragraphs, Word's Heading 1 style
+for each section, a real bullet list for experience and custom sections, and
+links limited to the same `http`, `https` and `mailto` URLs the PDF allows. It
+uses the editor's section and entry order, including custom sections, and skips
+blank fields and empty sections.
+
+The `docx` library is not part of the first page load: it is a separate chunk,
+fetched from this app's own origin the first time someone exports, with a
+progress line and a **Try again** button if the load or the write fails. The
+export always uses the current draft, so the file contains the latest keystrokes
+even when the debounced preview has not caught up yet.
+
+See [docs/docx-export.md](docs/docx-export.md) for the exact structure and the
+things that are *not* verified — chiefly opening the file in Word, Google Docs or
+LibreOffice, none of which exist in this environment.
+
 ## What is verified
 
-`npm test` runs 65 tests: the schema, section operations, draft decoding,
-storage failures, the editor UI (jsdom), and the real compiler — the sample
-resume is compiled through the same engine the browser uses and the PDF is
-inspected with pdf.js:
+`npm test` runs 120 tests: the schema, section operations, draft decoding,
+storage failures, the editor UI (jsdom), the real compiler — the sample resume is
+compiled through the same engine the browser uses and the PDF is inspected with
+pdf.js — and the DOCX export, whose generated file is unzipped and its XML
+checked:
 
 | Check | Result |
 |---|---|
@@ -139,6 +164,12 @@ inspected with pdf.js:
 | Backup round trip, invalid files, confirmations | ✅ importing validates before replacing |
 | Draft survives a reload | ✅ storage round trip, plus a Playwright spec |
 | No network requests while editing | ✅ the only fetches are same-origin `/typst/`, `/fonts/` and `/assets/` |
+| DOCX is a valid package | ✅ zip with `document.xml`, `styles.xml`, `numbering.xml`, every part well-formed XML |
+| DOCX structure | ✅ Heading 1 per section in stored order, `<w:numPr>` bullets, no tables, text boxes, drawings or images |
+| DOCX links | ✅ external hyperlink relationships, `http`/`https`/`mailto` only, no `javascript:` or `data:` |
+| DOCX characters | ✅ control characters removed, non-English text and emoji preserved, `&`/`<` escaped |
+| DOCX content rules | ✅ section and entry order, custom sections, blank fields and empty sections skipped, 20-entry resume complete |
+| DOCX export wiring | ✅ uses the latest edit before the preview updates, blocked by the same validation as the PDF, progress and retry |
 
 Measured in Node on the sample resume (browser timings will differ slightly):
 
@@ -150,7 +181,7 @@ Measured in Node on the sample resume (browser timings will differ slightly):
 | PDF size | ~42 KB |
 | Compiler wasm | 28.3 MB raw / 10.8 MB gzip (hashed, immutable, cached) |
 | Renderer wasm | 972 KB raw / 360 KB gzip |
-| App JS | 382 KB raw / 117 KB gzip |
+| App JS | 391 KB raw / 119 KB gzip (the DOCX writer is a separate 282 KB / 84 KB gzip chunk) |
 | Fonts | 2.6 MB |
 
 The compiler wasm is the dominant cost and is fetched lazily, only when the
@@ -160,19 +191,19 @@ will take a few seconds.
 
 ### Not yet tested
 
-- **The Playwright suite is not verified yet.** The eight specs run in CI on
-  every push, but this development sandbox blocks the browser download, so they
-  cannot be run here. Two CI runs have failed in that job; the check-run
-  annotations named the causes, which are fixed: ambiguous locators were
-  replaced with `data-testid` hooks, the specs no longer read the SVG's inline
-  CSS when checking text order, and a real bug was found — a reload within
-  300 ms of an edit lost that edit, so the draft is now flushed on `pagehide`.
-  Treat the browser flow as unverified until a CI run for the current commit is
-  green.
+- **The DOCX in a real word processor.** Nothing here can open the file in
+  Microsoft Word, Google Docs or LibreOffice, so its appearance after pagination
+  and whether those programs show a repair prompt are unverified. The tests
+  prove the XML is well formed and structured the way those programs expect.
+- **The Playwright suite is run in CI, not here.** This sandbox blocks the
+  browser download, so `npm run test:e2e` cannot run locally; it runs on every
+  push. The nine specs (including the DOCX download) are only proven by a green
+  CI run, which this phase's work is waiting on.
 - Behaviour in Safari and Firefox. Only Chromium is configured.
-- Real ATS parsers. The tests show that the PDF carries selectable text,
-  correct reading order and link annotations, which is what such systems need,
-  but **no project can guarantee how a particular ATS will parse a resume.**
+- Real ATS parsers, for either format. The tests show the PDF carries selectable
+  text, correct reading order and link annotations, and the DOCX carries real
+  headings, paragraphs, bullets and hyperlinks — which is what such systems need
+  — but **no project can guarantee how a particular ATS will parse a resume.**
 
 ## Templates
 
@@ -195,7 +226,8 @@ relative to the original, as CC BY 4.0 requires.
 2. **Phase 2 — editor (done).** Form with validation, add/edit/delete/reorder
    sections and entries, custom sections, autosave to `localStorage`, JSON backup
    and restore, clear-data, CI workflow.
-3. **Phase 3 — DOCX export.** Editable document with the same content and links.
+3. **Phase 3 — DOCX export (done).** Editable Word document with the same
+   content, order and links as the PDF, generated in the browser.
 4. **Phase 4 — more templates**, one at a time, each with its own licence review
    and visual comparison.
 5. **Phase 5 — polish.** Accessibility, mobile layout, error messages,
@@ -204,8 +236,10 @@ relative to the original, as CC BY 4.0 requires.
 ## Privacy
 
 The app has no backend, no analytics and no third-party requests at runtime.
-Typst, its wasm modules and the fonts are all served from the same origin as the
-app. Resume data stays in the browser.
+Typst, its wasm modules, the fonts and the DOCX writer are all served from the
+same origin as the app. Resume data stays in the browser, and exporting a
+`.docx` is a local operation: the file is assembled in the tab and handed to the
+browser as a blob.
 
 Two URLs from typst.ts appear in the bundle and are worth naming, because they
 are *not* used: `cdn.jsdelivr.net/gh/typst/typst-assets` is the default font CDN
