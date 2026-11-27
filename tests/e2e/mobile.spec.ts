@@ -24,7 +24,7 @@ test.describe("narrow screens", () => {
     await expect(page.getByLabel("Full name")).toBeHidden();
 
     await waitForPreview(page);
-    await waitForPreviewText(page, "Alex Rivera");
+    await waitForPreviewText(page, "ALEX RIVERA");
 
     await editorTab.click();
     await expect(page.getByLabel("Full name")).toBeVisible();

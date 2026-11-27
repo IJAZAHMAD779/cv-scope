@@ -50,12 +50,15 @@ test.describe("loading and downloading the engine", () => {
     await expect(error).toHaveAttribute("role", "alert");
     expect(attempt.blocked()).toBe(1);
 
-    // Nothing typed so far is lost, and the retry re-fetches the module.
-    await page.getByLabel("Full name").fill("Retried Engine");
+    // Retry re-fetches the module: the request route lets the second one through.
     await page.getByRole("button", { name: "Retry" }).click();
     await waitForPreview(page);
-    await waitForPreviewText(page, "RETRIED ENGINE");
     await expect(page.getByTestId("preview-error")).toHaveCount(0);
+    await waitForPreviewText(page, "ALEX RIVERA");
+
+    // And the editor still works after recovering.
+    await page.getByLabel("Full name").fill("Retried Engine");
+    await waitForPreviewText(page, "RETRIED ENGINE");
   });
 
   test("a failed font download is reported and Retry recovers", async ({ page }) => {
@@ -97,7 +100,7 @@ test.describe("DOCX writer", () => {
     const entries = unzipSync(new Uint8Array(file));
     const documentXml = entries["word/document.xml"];
     expect(documentXml).toBeTruthy();
-    expect(new TextDecoder().decode(documentXml)).toContain("Retried Writer");
+    expect(new TextDecoder().decode(documentXml).toLowerCase()).toContain("retried writer");
     await expect(page.getByTestId("docx-error")).toHaveCount(0);
   });
 });

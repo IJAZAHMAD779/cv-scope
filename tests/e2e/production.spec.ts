@@ -34,12 +34,17 @@ async function flatPdfText(bytes: Buffer): Promise<string> {
   return (await pdfText(bytes)).replace(/\s+/g, " ").toLowerCase();
 }
 
-/** The bytes of `word/document.xml` inside a DOCX download. */
+/**
+ * The bytes of `word/document.xml` inside a DOCX download, lowercased.
+ *
+ * The exported name is printed the way the resume prints it, which for the
+ * FAANGPath layout is upper case, so text assertions compare case-insensitively.
+ */
 function docxDocumentXml(bytes: Buffer): string {
   const entries = unzipSync(new Uint8Array(bytes));
   const entry = entries["word/document.xml"];
   expect(entry, "the DOCX should contain word/document.xml").toBeTruthy();
-  return new TextDecoder().decode(entry);
+  return new TextDecoder().decode(entry).toLowerCase();
 }
 
 const TEMPLATES = [
@@ -101,7 +106,7 @@ test.describe("production bundle", () => {
     const docx = await downloadFile(page, page.getByTestId("download-docx"));
     // A DOCX is a zip, so it starts with the local file header magic.
     expect(docx.subarray(0, 2).toString()).toBe("PK");
-    expect(docxDocumentXml(docx)).toContain("Production Docx");
+    expect(docxDocumentXml(docx)).toContain("production docx");
   });
 
   test("keeps the draft across a reload", async ({ page }) => {
@@ -187,7 +192,7 @@ test.describe("production bundle", () => {
 
     // Typing, compiling and exporting a PDF must not need the network at all.
     await page.getByLabel("Full name").fill(marker);
-    await waitForPreviewText(page, marker);
+    await waitForPreviewText(page, marker.toUpperCase());
     await waitForStoredDraft(page, marker);
 
     const pdf = await downloadFile(page, page.getByRole("button", { name: "Download PDF" }));
@@ -197,7 +202,7 @@ test.describe("production bundle", () => {
     // The DOCX writer is a lazy chunk: that is the one request allowed, and it
     // is a same-origin JavaScript file with no resume data in it.
     const docx = await downloadFile(page, page.getByTestId("download-docx"));
-    expect(docxDocumentXml(docx)).toContain(marker);
+    expect(docxDocumentXml(docx)).toContain(marker.toLowerCase());
     for (const request of sent) {
       expect(new URL(request.url).origin, request.url).toBe(origin);
       expect(request.url).not.toContain("Zephyr");
