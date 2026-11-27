@@ -6,9 +6,9 @@ selectable text — or an editable DOCX.
 
 No account, no backend, no database, no AI. Resume data never leaves the device.
 
-**Status: phase 3 (DOCX export).** One template, a full editor with autosave, a
-live preview, PDF export, an editable DOCX export, and JSON backup/restore. More
-templates are planned — see [Roadmap](#roadmap).
+**Status: phase 4 (a second PDF template).** Two templates with a picker, a full
+editor with autosave, a live preview, PDF export, an editable DOCX export, and
+JSON backup/restore. More templates are planned — see [Roadmap](#roadmap).
 
 ![FAANGPath Simple template rendered by the app](docs/sample-faangpath.png)
 
@@ -66,7 +66,9 @@ and `mailto` by the schema before they reach a template.
 | `src/preview/usePreview.ts` | Debounced, stale-safe compile loop |
 | `src/components/` | Preview pane, backup menu, download helpers |
 | `src/templates/faangpath.typ` | Typst port of the FAANGPath Simple layout |
-| `src/templates/registry.ts` | Template metadata, licences and credit |
+| `src/templates/engineeringresumes.typ` | Typst re-creation of RenderCV's `engineeringresumes` theme |
+| `src/templates/registry.ts` | Template metadata, licences, credit and the fonts each template needs |
+| `src/components/TemplatePicker.tsx` | The PDF template picker |
 | `src/docx/blocks.ts` | Resume → document blocks: order, headings, skipped blanks, link safety |
 | `src/docx/render.ts` | Blocks → Word document (headings, bullets, tab-aligned dates) |
 | `src/docx/export.ts` | Lazily loads `docx` and packs the file |
@@ -210,14 +212,19 @@ will take a few seconds.
 | Template | Status | Licence |
 |---|---|---|
 | FAANGPath Simple | implemented | CC BY 4.0 |
-| RenderCV Engineering Resumes | planned | to verify |
+| RenderCV Engineering Resumes | implemented (phase 4) | MIT, XCharter fonts |
 | RenderCV Classic | planned | to verify |
 | Yuan's Resume | planned | to verify |
 | Deedy Reversed | planned | to verify |
 
 Each template's source and font licences are checked and recorded in
-`licenses/` before it is added. The FAANGPath port also lists the changes made
-relative to the original, as CC BY 4.0 requires.
+`licenses/` before it is added. The FAANGPath port and the RenderCV port both
+list the changes made relative to the original, as CC BY 4.0 and MIT require.
+
+How templates, fonts and the picker work — including how fonts are loaded only
+when a template is selected, and a measured comparison with RenderCV's own
+reference PDF — is in [`docs/templates.md`](docs/templates.md).
+![The reference next to this app's output](docs/templates-comparison.png)
 
 ## Roadmap
 
@@ -228,8 +235,9 @@ relative to the original, as CC BY 4.0 requires.
    and restore, clear-data, CI workflow.
 3. **Phase 3 — DOCX export (done).** Editable Word document with the same
    content, order and links as the PDF, generated in the browser.
-4. **Phase 4 — more templates**, one at a time, each with its own licence review
-   and visual comparison.
+4. **Phase 4 — a second template (this phase).** RenderCV Engineering Resumes,
+   with its own licence review, bundled XCharter fonts, a template picker and a
+   measured visual comparison with the reference.
 5. **Phase 5 — polish.** Accessibility, mobile layout, error messages,
    deployment notes, and the parts of CI that need a real browser.
 
