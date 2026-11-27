@@ -15,9 +15,13 @@ import App from "./App";
 
 const root = process.cwd();
 
+/** Every URL the app asked for during this file's tests. */
+const requests: string[] = [];
+
 beforeAll(() => {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const url = String(input);
+    requests.push(url);
     const file = url.startsWith("/fonts/")
       ? join(root, "public", url)
       : url.startsWith("/typst/")
@@ -52,6 +56,31 @@ describe("App with the real engine", () => {
     expect(svg.querySelectorAll("path").length).toBeGreaterThan(0);
     expect(screen.queryByText(/could not be rendered/)).toBeNull();
   }, 40_000);
+
+  it("sends nothing over the network while the user edits", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(document.querySelector(".resume-preview svg")).toBeTruthy(), {
+      timeout: 30_000,
+    });
+
+    // The engine and the fonts are fetched once, from our own origin.
+    expect(requests.length).toBeGreaterThan(0);
+    for (const url of requests) {
+      expect(url, url).toMatch(/^\/(typst|fonts|assets)\//);
+    }
+
+    const before = requests.length;
+    await user.clear(screen.getByLabelText("Full name"));
+    await user.type(screen.getByLabelText("Full name"), "Private Person");
+    await waitFor(
+      () => expect(document.querySelector(".resume-preview svg")?.textContent).toContain("PRIVATE PERSON"),
+      { timeout: 20_000 },
+    );
+
+    // Recompiling is entirely in memory: not one further request.
+    expect(requests.length).toBe(before);
+  }, 60_000);
 
   it("recompiles the real preview when a field changes", async () => {
     const user = userEvent.setup();

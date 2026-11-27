@@ -118,7 +118,7 @@ Requires Node 20 or newer.
 
 ## What is verified
 
-`npm test` runs 64 tests: the schema, section operations, draft decoding,
+`npm test` runs 65 tests: the schema, section operations, draft decoding,
 storage failures, the editor UI (jsdom), and the real compiler — the sample
 resume is compiled through the same engine the browser uses and the PDF is
 inspected with pdf.js:
@@ -138,6 +138,7 @@ inspected with pdf.js:
 | Real engine inside the React app | ✅ the app renders the real Typst SVG in jsdom |
 | Backup round trip, invalid files, confirmations | ✅ importing validates before replacing |
 | Draft survives a reload | ✅ storage round trip, plus a Playwright spec |
+| No network requests while editing | ✅ the only fetches are same-origin `/typst/`, `/fonts/` and `/assets/` |
 
 Measured in Node on the sample resume (browser timings will differ slightly):
 
@@ -203,6 +204,14 @@ relative to the original, as CC BY 4.0 requires.
 The app has no backend, no analytics and no third-party requests at runtime.
 Typst, its wasm modules and the fonts are all served from the same origin as the
 app. Resume data stays in the browser.
+
+Two URLs from typst.ts appear in the bundle and are worth naming, because they
+are *not* used: `cdn.jsdelivr.net/gh/typst/typst-assets` is the default font CDN
+that `loadFonts(..., { assets: false })` disables, and `packages.typst.org` is
+the Typst package registry, which is only consulted when a template imports a
+`@preview` package — ours imports none. A test asserts that every request the
+app makes is a same-origin `/typst/`, `/fonts/` or `/assets/` URL, and that
+editing a field makes no request at all.
 
 ## Deployment
 
