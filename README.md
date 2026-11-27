@@ -60,6 +60,7 @@ and `mailto` by the schema before they reach a template.
 | `src/templates/registry.ts` | Template metadata, licences and credit |
 | `src/typst/engine.ts` | Environment-agnostic compiler/renderer wrapper |
 | `src/typst/browser.ts` | Same-origin wasm and font loading for the browser |
+| `scripts/prepare-typst-wasm.mjs` | Copies the wasm modules into `public/typst/` |
 | `src/App.tsx` | Preview, render status and PDF download |
 | `licenses/` | Licence texts and attribution for templates and fonts |
 | `docs/` | Rendered example output |
@@ -72,6 +73,10 @@ npm run dev      # http://localhost:5173
 npm run build    # type-check + production build into dist/
 npm test         # Vitest: schema tests and real PDF assertions
 ```
+
+`dev`, `build` and the wasm copy run through `scripts/prepare-typst-wasm.mjs`,
+which copies the two Typst wasm modules from `node_modules` into `public/typst/`
+(ignored by Git, because they are build inputs, not source).
 
 Requires Node 20 or newer.
 

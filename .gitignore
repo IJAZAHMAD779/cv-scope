@@ -11,3 +11,6 @@ probe*.mjs
 .env
 .env.*
 !.env.example
+
+# Generated from node_modules by scripts/prepare-typst-wasm.mjs
+public/typst/

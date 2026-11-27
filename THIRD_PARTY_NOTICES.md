@@ -17,7 +17,8 @@ licences listed here, and the corresponding licence texts are in `licenses/`.
 - Licence: Apache-2.0 — see [`licenses/Apache-2.0.txt`](licenses/Apache-2.0.txt).
 - Upstream: <https://github.com/Myriad-Dreamin/typst.ts>
 
-The wasm modules are served from this app's own origin as Vite assets; nothing
+The wasm modules are copied into `public/typst/` by
+`scripts/prepare-typst-wasm.mjs` and served from this app's own origin; nothing
 is loaded from a CDN at runtime.
 
 ## New Computer Modern fonts

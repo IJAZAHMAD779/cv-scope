@@ -5,7 +5,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "prepare:wasm": "node scripts/prepare-typst-wasm.mjs",
+    "predev": "npm run prepare:wasm",
     "dev": "vite",
+    "prebuild": "npm run prepare:wasm",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
