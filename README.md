@@ -223,7 +223,9 @@ list the changes made relative to the original, as CC BY 4.0 and MIT require.
 
 How templates, fonts and the picker work — including how fonts are loaded only
 when a template is selected, and a measured comparison with RenderCV's own
-reference PDF — is in [`docs/templates.md`](docs/templates.md).
+example PDF — is in [`docs/templates.md`](docs/templates.md). That comparison is
+against the upstream example PDF; the Overleaf listing of this template could
+not be reached from the build environment and has **not** been compared.
 ![The reference next to this app's output](docs/templates-comparison.png)
 
 ## Roadmap
