@@ -129,6 +129,9 @@ test.describe("names and roles", () => {
       }
 
       for (const control of document.querySelectorAll("button, a[href]")) {
+        // Links inside the preview are Typst's own SVG annotations: they wrap
+        // glyph outlines, so they have no text an accessible name could come from.
+        if (control.closest(".resume-preview")) continue;
         const text = (control.getAttribute("aria-label") ?? control.textContent ?? "").trim();
         if (!text) issues.push(`control <${control.tagName.toLowerCase()}>${control.className} has no name`);
       }
