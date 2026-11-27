@@ -1,18 +1,27 @@
 # Font Awesome Free 7 — provenance, licence and attribution
 
-The **Classic** template draws six small icons in front of the contact details
-(location, phone, email, website, LinkedIn, GitHub). Typst needs a font for those
-glyphs, so the relevant Font Awesome Free OTF files ship with the app.
+The **Classic** template draws seven small icons next to the contact details
+(location, phone, email, website, LinkedIn, GitHub, X). They are Font Awesome's
+own **vector artwork**, inlined into `src/templates/classic.typ` and drawn by
+Typst as images — **not** as an icon font.
+
+That matters for resumes: a font-based icon puts a private-use codepoint
+(`U+F3C5`, `U+F095`, …) into the PDF's text layer, which text extractors and
+applicant-tracking systems see as junk characters. Vector artwork adds no text
+at all, so the text layer contains only what the user typed.
 
 | | |
 |---|---|
 | Release | **Font Awesome Free 7.3.1** |
-| Upstream | <https://github.com/FortAwesome/Font-Awesome>, tag `7.3.1` (commit `14c65a3747d0f3b751f15831fc719236aea8729d`), `otfs/` directory |
+| Upstream | <https://github.com/FortAwesome/Font-Awesome>, tag `7.3.1` (commit `14c65a3747d0f3b751f15831fc719236aea8729d`) |
+| Files used | `svgs/solid/{location-dot,phone,link}.svg`, `svgs/regular/envelope.svg`, `svgs/brands/{linkedin,github,x-twitter}.svg` |
 | Fetched | 2026-11-27, with the GitHub contents API (base64 blob download) |
-| Licences | **Fonts: SIL OFL 1.1.** **Icons: CC BY 4.0.** (The project's *code*, MIT, is not used here.) Full texts in [`fontawesome/LICENSE.txt`](fontawesome/LICENSE.txt) |
+| Licence | **Icons: CC BY 4.0.** The font files would be SIL OFL 1.1 and the project's code MIT, but **neither fonts nor code are used or shipped here** — only the SVG artwork |
 | Copyright | Fonticons, Inc. |
-| Embedding bits | `fsType` 0 (“installable embedding”) in all three files |
-| Changed | **No.** Byte-for-byte copies of the upstream OTFs, renamed only to make the family obvious in the file listing |
+| Changed | **No.** The files are byte-for-byte the upstream SVGs. The template stores each file verbatim as a string literal and substitutes the theme colour for `currentColor` at render time, so the bundled files themselves are untouched |
+| Shipped in | `src/templates/icons/fontawesome7/*.svg` (inputs, audit copies) and inline in `src/templates/classic.typ` (what the renderer draws). Nothing is fetched at runtime |
+
+Full licence text: [`fontawesome/LICENSE.txt`](fontawesome/LICENSE.txt).
 
 ## Required attribution
 
@@ -23,41 +32,38 @@ picker, shown whenever Classic is selected), in
 [`../README.md`](../README.md) and here:
 
 > Icons: **Font Awesome Free 7.3.1** by Fonticons, Inc. — <https://fontawesome.com>
-> — licensed **CC BY 4.0**. Font files: **SIL OFL 1.1**.
+> — licensed **CC BY 4.0**.
 
 ## Files shipped
 
-| File | Bytes | SHA-256 | Upstream blob |
+| File | Bytes | SHA-256 | Used for |
 |---|---|---|---|
-| `public/fonts/fontawesome7/FontAwesome7Free-Solid-900.otf` | 414,704 | `6beb23abfcf4d938c01fc7a109c636f0a84f9032ea698990a57d2fd30b010a26` | `8ff427791ab78fb5116d11ceb0d4d57f63687091` |
-| `public/fonts/fontawesome7/FontAwesome7Free-Regular-400.otf` | 87,340 | `6ea0b33b149ce7e38573067b5d55ceccd49b245b38c053bcfde563e7ed343246` | `94f346e65b8272723886309a6bb6ec7b85b418a0` |
-| `public/fonts/fontawesome7/FontAwesome7Brands-Regular-400.otf` | 222,180 | `0d1253642b9a55347cf6f020cedf47ac770379b76dd332db91ebe99fea7a06c2` | `d3c8bfd4399d1836689c84665f650811d992b37a` |
+| `location-dot.svg` | 495 | `98e645bd1dba198ee49e44acfe0c9d96f478309c0545c1f7765d2449bf74d9b8` | location |
+| `phone.svg` | 626 | `7344547f9b0dd3b216c1cfca9b08c74d08a5b89ad0bf9b161fcbe0de9a3f8e85` | phone |
+| `envelope.svg` | 776 | `9a50cb476a7c252152990103ea51a0b8b10abedf261e7216339dcefa4987a071` | email (the **Regular** style, as in RenderCV's reference PDF) |
+| `link.svg` | 1,208 | `14086056b4c0256c709b2690454adc87dff71a7cb6c3e7341f23abc62b7ceada` | any other website |
+| `linkedin.svg` | 728 | `5b0f1ff5219cf0f065b03c6aa0e26d26d4333b59e3d8efff4201d84deb9be1c6` | LinkedIn |
+| `github.svg` | 894 | `61092c02fa2e95631eeb472b7fccd5230b0a5da3574847e22fecd974fad496d9` | GitHub |
+| `x-twitter.svg` | 485 | `45320f7c5649f3ff5ecfb987884970bbf08bbc1a2dc2062e62fd09bfdb73f8ec` | X / Twitter |
 
-Upstream file names are `Font Awesome 7 Free-Solid-900.otf`,
-`Font Awesome 7 Free-Regular-400.otf` and `Font Awesome 7 Brands-Regular-400.otf`.
+Each file carries Font Awesome's own notice comment inside it, which is how the
+attribution also travels with the artwork.
 
-## Glyphs used
+## Geometry
 
-Codepoints were read from the OTFs' own `cmap` tables and cross-checked against
-the font identifiers the reference PDF uses for each icon, because the same
-picture often exists in more than one style:
+Every Font Awesome SVG has a `viewBox` 512 units high — the font's em box: 448
+units above the baseline and 64 below (`hhea` ascent 448, descent −64, 512 units
+per em). The template sizes each icon's layout box to `0.875em` above the
+baseline and `0.125em` below, which is exactly what the glyphs it replaced
+contributed, so line heights and page geometry are unchanged. The artwork's ink
+was measured to sit within 0.1 pt of where the old glyphs sat.
 
-| Icon | Codepoint | Style | Shown for |
-|---|---|---|---|
-| `location-dot` | `U+F3C5` | Solid 900 | location |
-| `phone` | `U+F095` | Solid 900 | phone |
-| `envelope` | `U+F0E0` | **Regular 400** | email (note: `U+F0E5`/`U+2709` are the *Solid* envelope) |
-| `link` | `U+F0C1` | Solid 900 | website |
-| `linkedin` | `U+F08C` | Brands | LinkedIn links |
-| `github` | `U+F09B` | Brands | GitHub links |
-| `x-twitter` | `U+E61B` | Brands | X links |
+## What this replaced
 
-Each is drawn at `0.9em` followed by `0.05cm` of space, as RenderCV's
-`connection-with-icon` does. The label text is always printed next to the icon,
-so the contact line still reads correctly if a viewer drops the glyphs.
-
-## How they are loaded
-
-Only when the Classic template is selected: the three files are declared in that
-template's `fonts` list in `src/templates/registry.ts` and served from this app's
-own origin. Nothing is fetched from a CDN.
+Font Awesome Free 7.3.1 **font files** (`FontAwesome7Free-Solid-900.otf`,
+`FontAwesome7Free-Regular-400.otf`, `FontAwesome7Brands-Regular-400.otf`) were
+bundled for this template in the previous revision and are now removed from
+`public/fonts/`, because nothing uses them any more: the icons are drawn from
+the SVGs above. Their OFL 1.1 licence never required attribution, so dropping
+them changes nothing about the notices — the CC BY 4.0 attribution for the icons
+stays, and it is the only obligation that ever applied to what ships now.

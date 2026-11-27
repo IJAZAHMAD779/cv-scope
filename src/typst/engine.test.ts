@@ -6,7 +6,7 @@
  * — real text (not an image), read order, clickable links, page size, its own
  * fonts, injection safety — plus assertions for the layout it is known for.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -78,6 +78,16 @@ async function inspectPdf(pdf: Uint8Array): Promise<PdfText> {
   return { pages: doc.numPages, size, text: lines.join(" ").replace(/\s+/g, " "), links, fonts: [...fonts] };
 }
 
+/** Private-use codepoints (U+E000..U+F8FF) anywhere in a string. */
+function privateUseRuns(text: string): string[] {
+  return [...text]
+    .filter((character) => {
+      const code = character.codePointAt(0)!;
+      return code >= 0xe000 && code <= 0xf8ff;
+    })
+    .map((character) => "U+" + character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0"));
+}
+
 /**
  * The contact block's text runs, in reading order: the line nearest the name
  * first, then left to right. Each run is what a parser gets as one token, so a
@@ -134,8 +144,8 @@ const CASES: Case[] = [
     template: CLASSIC,
     nameAsRendered: "Alex Rivera",
     headings: ["Summary", "Education", "Skills", "Experience", "Projects"],
-    fonts: ["SourceSans3", "FontAwesome7"],
-    absentFonts: ["NewCM10", "XCharter"],
+    fonts: ["SourceSans3"],
+    absentFonts: ["NewCM10", "XCharter", "FontAwesome7"],
   },
 ];
 
@@ -277,47 +287,60 @@ describe.each(CASES)("$template.label", ({ template, nameAsRendered, headings, f
 });
 
 describe("Classic", () => {
-  it("draws the contact line's icons from the bundled Font Awesome fonts", async () => {
+  it("draws its contact icons as vector art, adding no text at all", async () => {
     const engine = await engineFor(CLASSIC);
-    const { text } = await inspectPdf(
-      await engine.toPdf(CLASSIC.source, serializeResume(sampleResume)),
-    );
-    // Private-use codepoints, one per connection type in the sample resume.
-    expect(text).toContain("\uf3c5"); // location-dot, Solid
-    expect(text).toContain("\uf095"); // phone, Solid
-    expect(text).toContain("\uf0e0"); // envelope, Regular
-    expect(text).toContain("\uf08c"); // linkedin, Brands
-    expect(text).toContain("\uf09b"); // github, Brands
-    // The label stays next to its icon, so the row still reads without them.
+    const pdf = await engine.toPdf(CLASSIC.source, serializeResume(sampleResume));
+    const { text } = await inspectPdf(pdf);
+
+    // The whole text layer is the user's own words: no icon glyphs, no
+    // private-use characters anywhere on the page.
+    expect(privateUseRuns(text)).toEqual([]);
     expect(text).toContain("Austin, TX");
     expect(text).toContain("(555) 234-5678");
+
+    // Vector, not raster: no image is embedded, only the text font is.
+    const raw = new TextDecoder("latin1").decode(pdf);
+    expect(raw).not.toMatch(/\/Subtype\s*\/Image/);
+    expect(raw).not.toContain("FontAwesome");
+  });
+
+  it("inlines the bundled Font Awesome artwork unchanged", () => {
+    const dir = join(root, "src/templates/icons/fontawesome7");
+    const files = readdirSync(dir).filter((file) => file.endsWith(".svg")).sort();
+    // Every icon the template can draw is on disk, byte for byte, so the
+    // artwork can be audited against the upstream release.
+    expect(files).toEqual([
+      "envelope.svg",
+      "github.svg",
+      "link.svg",
+      "linkedin.svg",
+      "location-dot.svg",
+      "phone.svg",
+      "x-twitter.svg",
+    ]);
+    for (const file of files) {
+      const svg = readFileSync(join(dir, file), "utf8").trim();
+      // The template stores each file as a Typst string literal, which escapes
+      // exactly the same characters JSON does.
+      const inTemplate = JSON.stringify(svg).slice(1, -1);
+      expect(CLASSIC.source.includes(inTemplate), file).toBe(true);
+    }
   });
 
   it("keeps every contact detail whole and in reading order", async () => {
     const engine = await engineFor(CLASSIC);
     const runs = await contactRuns(await engine.toPdf(CLASSIC.source, serializeResume(sampleResume)));
 
-    // The exact sequence a reader (or an ATS parser) sees: each icon directly in
-    // front of its detail, details left to right, the wrapped line afterwards.
+    // The exact sequence a reader (or an ATS parser) sees: one run per detail,
+    // left to right, then the wrapped line. The icons contribute nothing.
     expect(runs).toEqual([
-      "\u{f3c5}", "Austin, TX",
-      "\u{f095}", "(555) 234-5678",
-      "\u{f0e0}", "alex.rivera@example.com",
-      "\u{f08c}", "linkedin.com/in/alexrivera",
-      "\u{f09b}", "github.com/arivera",
+      "Austin, TX",
+      "(555) 234-5678",
+      "alex.rivera@example.com",
+      "linkedin.com/in/alexrivera",
+      "github.com/arivera",
     ]);
-
-    // The icons are the only private-use characters, one per detail, and none of
-    // them leaks into a detail's run.
-    const privateUse = runs.flatMap((run) =>
-      [...run]
-        .filter((character) => {
-          const code = character.codePointAt(0)!;
-          return code >= 0xe000 && code <= 0xf8ff;
-        })
-        .map((character) => character.codePointAt(0)!.toString(16).toUpperCase()),
-    );
-    expect(privateUse).toEqual(["F3C5", "F095", "F0E0", "F08C", "F09B"]);
+    expect(privateUseRuns(runs.join(""))).toEqual([]);
   });
 
   it("adds a page footer only once the resume spans pages", async () => {
@@ -407,6 +430,14 @@ describe("all three templates", () => {
     const destinations = (links: string[]) => [...new Set(links)].sort();
     for (const pdf of rest) {
       expect(destinations(pdf.links)).toEqual(destinations(first!.links));
+    }
+  });
+
+  it("print nothing but the user's words: no private-use characters at all", async () => {
+    for (const { template } of CASES) {
+      const engine = await engineFor(template);
+      const { text } = await inspectPdf(await engine.toPdf(template.source, serializeResume(sampleResume)));
+      expect(privateUseRuns(text), template.id).toEqual([]);
     }
   });
 

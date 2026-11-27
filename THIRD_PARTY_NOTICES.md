@@ -68,17 +68,19 @@ is loaded from a CDN at runtime.
 - Provenance, hashes and the reserved-name note:
   [`licenses/SOURCESANS3.md`](licenses/SOURCESANS3.md).
 
-## Font Awesome Free 7 (icons CC BY 4.0, fonts OFL 1.1)
+## Font Awesome Free 7 icons (CC BY 4.0)
 
-- `FontAwesome7Free-Solid-900.otf`, `FontAwesome7Free-Regular-400.otf`,
-  `FontAwesome7Brands-Regular-400.otf` — Font Awesome Free 7.3.1, served from
-  `public/fonts/fontawesome7/`, downloaded only when the Classic template is
-  selected.
+- Seven **SVG icons** from Font Awesome Free 7.3.1 — location-dot, phone,
+  envelope, link, linkedin, github and x-twitter — used by the Classic template
+  for the contact line.
 - **Icons: Font Awesome Free 7.3.1 by Fonticons, Inc., licensed CC BY 4.0.**
-  Font files: SIL OFL 1.1. Copyright Fonticons, Inc.
-  <https://fontawesome.com>
+  Copyright Fonticons, Inc. <https://fontawesome.com>
+- The files live in `src/templates/icons/fontawesome7/` and are inlined into
+  `src/templates/classic.typ`; Typst draws them as vector artwork, so the PDF's
+  text layer never contains an icon glyph. **No Font Awesome font file is
+  bundled or loaded.**
 - Full text: [`licenses/fontawesome/LICENSE.txt`](licenses/fontawesome/LICENSE.txt).
-- Glyphs used, codepoints, hashes and the required attribution:
+- Files, hashes, geometry and the required attribution:
   [`licenses/FONT-AWESOME.md`](licenses/FONT-AWESOME.md).
 
 ## Engineering Resumes design (MIT)

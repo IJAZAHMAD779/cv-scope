@@ -5,7 +5,7 @@
  * `public/fonts/`, so a template can never ship with a font that silently falls
  * back to another family.
  */
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CLASSIC, DEFAULT_TEMPLATE, ENGINEERINGRESUMES, FAANGPATH, getTemplate, isTemplateId, templates } from "./registry";
@@ -54,9 +54,27 @@ describe("template registry", () => {
         expect(shared, `${templates[a]!.id} / ${templates[b]!.id}`).toEqual([]);
       }
     }
-    // Classic needs both the text face and the icon fonts it draws with.
-    expect(files(CLASSIC).some((file) => file.startsWith("sourcesans3/"))).toBe(true);
-    expect(files(CLASSIC).some((file) => file.startsWith("fontawesome7/"))).toBe(true);
+    // Classic's only font is its text face: the contact icons are vector SVG,
+    // so no icon font is bundled or loaded anywhere.
+    expect(files(CLASSIC)).toEqual([
+      "sourcesans3/SourceSans3-Regular.ttf",
+      "sourcesans3/SourceSans3-Bold.ttf",
+      "sourcesans3/SourceSans3-It.ttf",
+    ]);
+    expect(templates.flatMap(files).filter((file) => /awesome|icon/i.test(file))).toEqual([]);
+  });
+
+  it("bundles the vector icons it draws", () => {
+    const dir = join(process.cwd(), "src", "templates", "icons", "fontawesome7");
+    const files = readdirSync(dir).filter((file) => file.endsWith(".svg"));
+    expect(files.length).toBeGreaterThanOrEqual(6);
+    for (const file of files) {
+      const svg = readFileSync(join(dir, file), "utf8");
+      // Font Awesome's own notice travels with the artwork.
+      expect(svg, file).toContain("Font Awesome Free 7.3.1");
+      expect(svg, file).toContain("Icons: CC BY 4.0");
+      expect(statSync(join(dir, file)).size, file).toBeGreaterThan(400);
+    }
   });
 
   it("falls back to the default template instead of failing on an unknown id", () => {
@@ -74,9 +92,9 @@ describe("template registry", () => {
     // Engineering Resumes is XCharter, academic and black.
     expect(ENGINEERINGRESUMES.source).toContain('font: "XCharter"');
     expect(ENGINEERINGRESUMES.source).toContain("0.5pt");
-    // Classic is Source Sans 3 with blue accents, icons and a partial rule.
+    // Classic is Source Sans 3 with blue accents, vector icons and a partial rule.
     expect(CLASSIC.source).toContain('font: "Source Sans 3"');
-    expect(CLASSIC.source).toContain("Font Awesome 7");
+    expect(CLASSIC.source).toContain('format: "svg"');
     expect(CLASSIC.source).toContain("004F90");
     // FAANGPath Simple is New Computer Modern, all small caps.
     expect(FAANGPATH.source).toContain("New Computer Modern");

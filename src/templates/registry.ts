@@ -97,30 +97,14 @@ export const ENGINEERINGRESUMES: Template = {
   fonts: XCHARTER,
 };
 
-/** Source Sans 3, Adobe's humanist sans, and the Font Awesome 7 icon fonts. */
+/**
+ * Source Sans 3, Adobe's humanist sans. The contact icons are vector SVG, not a
+ * font: no icon font is bundled or loaded.
+ */
 const SOURCE_SANS_3: readonly TemplateFont[] = [
   { file: "sourcesans3/SourceSans3-Regular.ttf", family: "Source Sans 3", license: "SIL OFL 1.1" },
   { file: "sourcesans3/SourceSans3-Bold.ttf", family: "Source Sans 3", license: "SIL OFL 1.1" },
   { file: "sourcesans3/SourceSans3-It.ttf", family: "Source Sans 3", license: "SIL OFL 1.1" },
-];
-
-/** Only the three styles the contact line draws glyphs from. */
-const FONT_AWESOME: readonly TemplateFont[] = [
-  {
-    file: "fontawesome7/FontAwesome7Free-Solid-900.otf",
-    family: "Font Awesome 7 Free Solid",
-    license: "OFL 1.1",
-  },
-  {
-    file: "fontawesome7/FontAwesome7Free-Regular-400.otf",
-    family: "Font Awesome 7 Free",
-    license: "OFL 1.1",
-  },
-  {
-    file: "fontawesome7/FontAwesome7Brands-Regular-400.otf",
-    family: "Font Awesome 7 Brands",
-    license: "OFL 1.1",
-  },
 ];
 
 export const CLASSIC: Template = {
@@ -134,10 +118,10 @@ export const CLASSIC: Template = {
     license: "MIT",
     sourceUrl: "https://github.com/rendercv/rendercv",
     changes:
-      "Layout re-created as a Typst program for this app's data model at commit 1d4b87b; RenderCV's code, YAML and Typst packages are not used. The \"last updated\" top note is not reproduced, the page footer appears only when the resume spans pages, and computed time spans are omitted because this app's dates are free text. Source Sans 3 and Font Awesome Free 7.3.1 are bundled and loaded only for this template; the icons are Font Awesome Free by Fonticons, Inc. (CC BY 4.0), the font files OFL 1.1.",
+      "Layout re-created as a Typst program for this app's data model at commit 1d4b87b; RenderCV's code, YAML and Typst packages are not used. The \"last updated\" top note is not reproduced, the page footer appears only when the resume spans pages, and computed time spans are omitted because this app's dates are free text. Source Sans 3 is bundled and loaded only for this template. The contact icons are Font Awesome Free 7.3.1 vector artwork by Fonticons, Inc. (CC BY 4.0), inlined into the template as SVG: no icon font is used, so the PDF's text layer holds only your own words.",
   },
   source: classicSource,
-  fonts: [...SOURCE_SANS_3, ...FONT_AWESOME],
+  fonts: SOURCE_SANS_3,
 };
 
 export const templates: readonly Template[] = [FAANGPATH, ENGINEERINGRESUMES, CLASSIC];

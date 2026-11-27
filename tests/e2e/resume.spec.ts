@@ -355,9 +355,8 @@ test.describe("PDF templates", () => {
     await expect
       .poll(() => fonts.filter((url) => url.includes("sourcesans3")).length, { timeout: 20_000 })
       .toBeGreaterThan(0);
-    await expect
-      .poll(() => fonts.filter((url) => url.includes("fontawesome7")).length, { timeout: 20_000 })
-      .toBeGreaterThan(0);
+    // Nothing icon-related is ever fetched: the icons ship inside the template.
+    expect(fonts.some((url) => url.includes("fontawesome"))).toBe(false);
     expect(fonts.every((url) => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
 
     await page.reload();
@@ -391,7 +390,9 @@ test.describe("PDF templates", () => {
     const classicPdf = await pdfFromDownload(page);
     expect(classicPdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(classicPdf.includes(Buffer.from("SourceSans3"))).toBe(true);
-    expect(classicPdf.includes(Buffer.from("FontAwesome7"))).toBe(true);
+    // The contact icons are vector art: no icon font is embedded or downloaded.
+    expect(classicPdf.includes(Buffer.from("FontAwesome"))).toBe(false);
+    expect(classicPdf.includes(Buffer.from("/Subtype /Image"))).toBe(false);
     expect(classicPdf.includes(Buffer.from("NewCM10"))).toBe(false);
     expect(classicPdf.includes(Buffer.from("XCharter"))).toBe(false);
   });

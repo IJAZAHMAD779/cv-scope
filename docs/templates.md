@@ -8,7 +8,7 @@ as Typst source.
 |---|---|---|---|
 | `faangpath` | FAANGPath Simple | New Computer Modern | CC BY 4.0 (template), GFL/GPL+exceptions (font) |
 | `engineeringresumes` | Engineering Resumes (inspired by RenderCV) | XCharter | MIT (inspired by RenderCV), Bitstream Charter free licence (font) |
-| `classic` | Classic (inspired by RenderCV) | Source Sans 3 + Font Awesome Free 7 | MIT (inspired by RenderCV), OFL 1.1 (fonts), CC BY 4.0 (icons) |
+| `classic` | Classic (inspired by RenderCV) | Source Sans 3; icons are Font Awesome SVG, not a font | MIT (inspired by RenderCV), OFL 1.1 (font), CC BY 4.0 (icons) |
 
 `faangpath` is the default. A draft or backup saved before templates existed has
 no `template` key and opens in `faangpath`, which is exactly the layout it was
@@ -145,10 +145,12 @@ design is defined by the pydantic defaults in
 out, so it too uses the defaults.
 
 - Template: `src/templates/classic.typ`
-- Fonts: Source Sans 3 3.052 (OFL 1.1) and Font Awesome Free 7.3.1 (fonts
-  OFL 1.1, icons CC BY 4.0) — provenance, hashes and the required attribution in
-  [`../licenses/SOURCESANS3.md`](../licenses/SOURCESANS3.md) and
-  [`../licenses/FONT-AWESOME.md`](../licenses/FONT-AWESOME.md)
+- Font: Source Sans 3 3.052 (OFL 1.1) — provenance and hashes in
+  [`../licenses/SOURCESANS3.md`](../licenses/SOURCESANS3.md)
+- Icons: Font Awesome Free 7.3.1 **SVG artwork** (CC BY 4.0), inlined into the
+  template and drawn as vector images. No icon font is bundled or loaded, and no
+  private-use character reaches the PDF's text layer — files, hashes and the
+  required attribution in [`../licenses/FONT-AWESOME.md`](../licenses/FONT-AWESOME.md)
 - Attribution and the record of what was and was not taken:
   [`../licenses/RENDERCV-CLASSIC.md`](../licenses/RENDERCV-CLASSIC.md)
 
@@ -173,6 +175,7 @@ measured with its embedded text positions, so the numbers below are points:
 | Page size / margins | 612×792 pt, 0.7in; content starts at x=50.4 | identical (x=50.4) |
 | Name | 30 pt bold `#004F90`, centred, baseline y=722 | identical (y=722) |
 | Contact row | 10 pt, icons 0.9em, icon→label 3.3–3.5 pt, connections 14.1–14.2 pt apart, y=693 | identical (y=693; 3.3 pt and 14.2 pt) |
+| Contact icons | Font Awesome glyphs from an icon font | same artwork as vector SVG — ink within 0.1 pt, no font, no private-use characters in the text layer |
 | Accent colour | `#004F90` (sampled 0, 79, 144) | identical |
 | Section title | 1.4em (14 pt) bold, accent colour, x=50.4 | identical (x=50.4) |
 | Rule beside title | 0.5 pt, starts 0.1cm after the text, sits on the baseline | 0.1cm; gap 3.0 pt vs 2.8 pt |
@@ -221,3 +224,18 @@ measured with its embedded text positions, so the numbers below are points:
 
 Nothing else differs: type, colour, margins, title style, entry geometry, bullet
 rhythm and icon choice all match the reference within a point.
+
+One deliberate improvement over the reference: RenderCV draws the contact icons
+from the Font Awesome *font*, so its PDF's text layer contains the icons'
+private-use codepoints. This build draws the same artwork as vector SVG, so a
+text extractor reads the contact row as plain words:
+
+```
+Austin, TX   (555) 234-5678   alex.rivera@example.com
+linkedin.com/in/alexrivera
+github.com/arivera
+```
+
+`src/typst/engine.test.ts` asserts that no private-use character appears in any
+template's PDF, that every contact detail is one unbroken text run, and that the
+inlined artwork is byte-identical to `src/templates/icons/fontawesome7/`.

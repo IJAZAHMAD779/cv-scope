@@ -68,6 +68,7 @@ and `mailto` by the schema before they reach a template.
 | `src/templates/faangpath.typ` | Typst port of the FAANGPath Simple layout |
 | `src/templates/engineeringresumes.typ` | Typst re-creation of RenderCV's `engineeringresumes` theme |
 | `src/templates/classic.typ` | Typst re-creation of RenderCV's default `classic` theme |
+| `src/templates/icons/fontawesome7/` | The Font Awesome Free SVG icons the Classic template inlines |
 | `src/templates/registry.ts` | Template metadata, licences, credit and the fonts each template needs |
 | `src/components/TemplatePicker.tsx` | The PDF template picker |
 | `src/docx/blocks.ts` | Resume → document blocks: order, headings, skipped blanks, link safety |
@@ -214,15 +215,16 @@ will take a few seconds.
 |---|---|---|
 | FAANGPath Simple | implemented | CC BY 4.0 |
 | Engineering Resumes | implemented (phase 4) | MIT (inspired by RenderCV), XCharter fonts |
-| Classic | implemented (phase 4) | MIT (inspired by RenderCV), Source Sans 3 (OFL 1.1) and Font Awesome Free 7 (icons CC BY 4.0, fonts OFL 1.1) |
+| Classic | implemented (phase 4) | MIT (inspired by RenderCV), Source Sans 3 (OFL 1.1), Font Awesome Free 7 vector icons (CC BY 4.0) |
 | Yuan's Resume | planned | to verify |
 | Deedy Reversed | planned | to verify |
 
 Each template's source and font licences are checked and recorded in
 `licenses/` before it is added. The FAANGPath port and both RenderCV-inspired
 templates list the changes made relative to the original, as CC BY 4.0 and MIT
-require; the Font Awesome icons in the Classic template are credited as CC BY 4.0
-both in the app and in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+require; the Font Awesome icons in the Classic template are vector SVG, not a
+font, and are credited as CC BY 4.0 both in the app and in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 How templates, fonts and the picker work — including how fonts are loaded only
 when a template is selected, and a measured comparison with RenderCV's own

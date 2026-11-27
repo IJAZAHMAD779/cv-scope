@@ -13,7 +13,8 @@ which is RenderCV's default design.
 | Licence | **MIT** — see [`RENDERCV-LICENSE.txt`](RENDERCV-LICENSE.txt) |
 | Licence checked | 2026-11-27, through the GitHub licence API and the repository's `LICENSE` file |
 | Adapted file | `src/templates/classic.typ` |
-| Fonts | Source Sans 3 (OFL 1.1) — [`SOURCESANS3.md`](SOURCESANS3.md); Font Awesome Free 7.3.1 (fonts OFL 1.1, icons CC BY 4.0) — [`FONT-AWESOME.md`](FONT-AWESOME.md) |
+| Fonts | Source Sans 3 (OFL 1.1) — [`SOURCESANS3.md`](SOURCESANS3.md) |
+| Icons | Font Awesome Free 7.3.1 SVG artwork (CC BY 4.0, vector — no icon font) — [`FONT-AWESOME.md`](FONT-AWESOME.md) |
 
 **Source used: the upstream repository, not Overleaf.** Unlike the second
 template, no Overleaf listing was involved at any point: the brief named the
@@ -86,8 +87,12 @@ These are deliberate and were agreed before the template was written:
 5. **Contact text can wrap.** RenderCV's own connections code wraps too, but the
    example happens to fit on one row. The app adds a phone number, so the row is
    longer; when it wraps it stays centred — it is explicitly not justified.
-6. **Icons are Font Awesome 7 Free.** RenderCV 0.3.0 uses the same family; the
-   exact glyphs are listed in [`FONT-AWESOME.md`](FONT-AWESOME.md).
+6. **Icons are Font Awesome Free 7.3.1, drawn as vector artwork.** RenderCV uses
+   the same icons through the Font Awesome *font*; this build inlines the
+   matching SVGs and draws them as images, so no private-use glyph reaches the
+   PDF's text layer. The files are listed in
+   [`FONT-AWESOME.md`](FONT-AWESOME.md), and the artwork was measured to land
+   within 0.1 pt of the glyphs it replaced.
 
 The written record of what the user approved, and the measured comparison with
 the reference PDF, are in [`../docs/templates.md`](../docs/templates.md).
