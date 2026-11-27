@@ -289,10 +289,10 @@ test.describe("resume editor", () => {
 /**
  * Template switching, with the real compiler and real fonts in a browser.
  *
- * These specs cover the things a unit test cannot: that the second template's
- * fonts are fetched from our own server and only when that template is chosen,
- * that the browser survives a switch plus a reload with the data intact, and
- * that the downloaded PDF really is set in that template's font.
+ * These specs cover the things a unit test cannot: that each template's fonts
+ * are fetched from our own server and only when that template is chosen, that
+ * the browser survives switching between all three plus a reload with the data
+ * intact, and that the downloaded PDF really is set in that template's font.
  */
 test.describe("PDF templates", () => {
   /** Every font file the page has asked for, in order. */
@@ -321,9 +321,11 @@ test.describe("PDF templates", () => {
     await waitForPreview(page);
     await waitForPreviewText(page, "ALEX RIVERA");
 
-    // FAANGPath is the default, and the other template's fonts are not fetched.
+    // FAANGPath is the default, and no other template's fonts are fetched.
     await expect(page.getByTestId("template-faangpath")).toBeChecked();
     expect(fonts.some((url) => url.includes("xcharter"))).toBe(false);
+    expect(fonts.some((url) => url.includes("sourcesans3"))).toBe(false);
+    expect(fonts.some((url) => url.includes("fontawesome7"))).toBe(false);
     expect(fonts.some((url) => url.includes("NewCM10"))).toBe(true);
 
     await page.getByLabel("Full name").fill("Grace Hopper");
@@ -343,9 +345,25 @@ test.describe("PDF templates", () => {
       .poll(() => fonts.filter((url) => url.includes("xcharter")).length, { timeout: 20_000 })
       .toBeGreaterThan(0);
 
+    // The third template: Source Sans 3 and the icon fonts, still from us.
+    await page.getByTestId("template-classic").check();
+    await waitForPreview(page);
+    await waitForPreviewText(page, "Grace Hopper");
+    await expect(page.getByTestId("template-classic")).toBeChecked();
+    await expect(page.getByLabel("Full name")).toHaveValue("Grace Hopper");
+    await waitForStoredDraft(page, '"template": "classic"');
+    await expect
+      .poll(() => fonts.filter((url) => url.includes("sourcesans3")).length, { timeout: 20_000 })
+      .toBeGreaterThan(0);
+    await expect
+      .poll(() => fonts.filter((url) => url.includes("fontawesome7")).length, { timeout: 20_000 })
+      .toBeGreaterThan(0);
+    expect(fonts.every((url) => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
+
     await page.reload();
     await waitForPreview(page);
-    await expect(page.getByTestId("template-engineeringresumes")).toBeChecked();
+    await expect(page.getByTestId("template-classic")).toBeChecked();
+    await expect(page.getByTestId("template-engineeringresumes")).not.toBeChecked();
     await expect(page.getByLabel("Full name")).toHaveValue("Grace Hopper");
     await waitForPreviewText(page, "Grace Hopper");
   });
@@ -366,6 +384,16 @@ test.describe("PDF templates", () => {
     expect(engineeringPdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(engineeringPdf.includes(Buffer.from("XCharter"))).toBe(true);
     expect(engineeringPdf.includes(Buffer.from("NewCM10"))).toBe(false);
+
+    await page.getByTestId("template-classic").check();
+    await waitForPreviewText(page, "Alex Rivera");
+
+    const classicPdf = await pdfFromDownload(page);
+    expect(classicPdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(classicPdf.includes(Buffer.from("SourceSans3"))).toBe(true);
+    expect(classicPdf.includes(Buffer.from("FontAwesome7"))).toBe(true);
+    expect(classicPdf.includes(Buffer.from("NewCM10"))).toBe(false);
+    expect(classicPdf.includes(Buffer.from("XCharter"))).toBe(false);
   });
 
   test("opens a backup saved before templates existed in FAANGPath", async ({ page }) => {

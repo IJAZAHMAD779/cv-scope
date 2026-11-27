@@ -6,7 +6,7 @@ selectable text — or an editable DOCX.
 
 No account, no backend, no database, no AI. Resume data never leaves the device.
 
-**Status: phase 4 (a second PDF template).** Two templates with a picker, a full
+**Status: phase 4 (three PDF templates).** Three templates with a picker, a full
 editor with autosave, a live preview, PDF export, an editable DOCX export, and
 JSON backup/restore. More templates are planned — see [Roadmap](#roadmap).
 
@@ -67,6 +67,7 @@ and `mailto` by the schema before they reach a template.
 | `src/components/` | Preview pane, backup menu, download helpers |
 | `src/templates/faangpath.typ` | Typst port of the FAANGPath Simple layout |
 | `src/templates/engineeringresumes.typ` | Typst re-creation of RenderCV's `engineeringresumes` theme |
+| `src/templates/classic.typ` | Typst re-creation of RenderCV's default `classic` theme |
 | `src/templates/registry.ts` | Template metadata, licences, credit and the fonts each template needs |
 | `src/components/TemplatePicker.tsx` | The PDF template picker |
 | `src/docx/blocks.ts` | Resume → document blocks: order, headings, skipped blanks, link safety |
@@ -212,21 +213,27 @@ will take a few seconds.
 | Template | Status | Licence |
 |---|---|---|
 | FAANGPath Simple | implemented | CC BY 4.0 |
-| RenderCV Engineering Resumes | implemented (phase 4) | MIT, XCharter fonts |
-| RenderCV Classic | planned | to verify |
+| Engineering Resumes | implemented (phase 4) | MIT (inspired by RenderCV), XCharter fonts |
+| Classic | implemented (phase 4) | MIT (inspired by RenderCV), Source Sans 3 (OFL 1.1) and Font Awesome Free 7 (icons CC BY 4.0, fonts OFL 1.1) |
 | Yuan's Resume | planned | to verify |
 | Deedy Reversed | planned | to verify |
 
 Each template's source and font licences are checked and recorded in
-`licenses/` before it is added. The FAANGPath port and the RenderCV port both
-list the changes made relative to the original, as CC BY 4.0 and MIT require.
+`licenses/` before it is added. The FAANGPath port and both RenderCV-inspired
+templates list the changes made relative to the original, as CC BY 4.0 and MIT
+require; the Font Awesome icons in the Classic template are credited as CC BY 4.0
+both in the app and in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 How templates, fonts and the picker work — including how fonts are loaded only
 when a template is selected, and a measured comparison with RenderCV's own
-example PDF — is in [`docs/templates.md`](docs/templates.md). That comparison is
-against the upstream example PDF; the Overleaf listing of this template could
-not be reached from the build environment and has **not** been compared.
-![The reference next to this app's output](docs/templates-comparison.png)
+example PDFs — is in [`docs/templates.md`](docs/templates.md). Both comparisons
+are against the upstream example PDFs; the Overleaf listing of the Engineering
+Resumes template could not be reached from the build environment and has **not**
+been compared. No Overleaf page is involved in the Classic template at all.
+
+![The Engineering Resumes reference next to this app's output](docs/templates-comparison.png)
+
+![The Classic reference next to this app's output](docs/classic-comparison.png)
 
 ## Roadmap
 
@@ -237,9 +244,10 @@ not be reached from the build environment and has **not** been compared.
    and restore, clear-data, CI workflow.
 3. **Phase 3 — DOCX export (done).** Editable Word document with the same
    content, order and links as the PDF, generated in the browser.
-4. **Phase 4 — a second template (this phase).** RenderCV Engineering Resumes,
-   with its own licence review, bundled XCharter fonts, a template picker and a
-   measured visual comparison with the reference.
+4. **Phase 4 — more templates (this phase).** Engineering Resumes and Classic
+   (both inspired by RenderCV), each with its own licence review, bundled fonts
+   loaded only when it is selected, a template picker and a measured visual
+   comparison with the reference.
 5. **Phase 5 — polish.** Accessibility, mobile layout, error messages,
    deployment notes, and the parts of CI that need a real browser.
 

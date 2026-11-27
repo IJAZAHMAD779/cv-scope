@@ -310,16 +310,19 @@ describe("PDF template switching", () => {
   const picker = () => screen.getByTestId("template-picker");
   const engineeringRadio = () => screen.getByTestId("template-engineeringresumes") as HTMLInputElement;
   const faangpathRadio = () => screen.getByTestId("template-faangpath") as HTMLInputElement;
+  const classicRadio = () => screen.getByTestId("template-classic") as HTMLInputElement;
 
-  it("offers both templates and starts on FAANGPath", async () => {
+  it("offers all three templates and starts on FAANGPath", async () => {
     render(<App />);
     expect(faangpathRadio().checked).toBe(true);
     expect(engineeringRadio().checked).toBe(false);
+    expect(classicRadio().checked).toBe(false);
     expect(picker().textContent).toContain("FAANGPath Simple");
-    expect(picker().textContent).toContain("RenderCV Engineering Resumes");
+    expect(picker().textContent).toContain("Engineering Resumes");
+    expect(picker().textContent).toContain("Classic");
     // The picker is a real radio group, reachable by keyboard.
     const group = screen.getByRole("group", { name: "PDF template" });
-    expect(within(group).getAllByRole("radio")).toHaveLength(2);
+    expect(within(group).getAllByRole("radio")).toHaveLength(3);
     // The DOCX caveat is stated where the choice is made.
     expect(picker().textContent).toMatch(/DOCX.*same/i);
     await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
@@ -343,6 +346,28 @@ describe("PDF template switching", () => {
     expect(screen.getByTestId("template-credit").textContent).toContain("RenderCV");
   });
 
+  it("switches to Classic and to Engineering Resumes and back without touching the form", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+
+    const name = nameInput().value;
+    const email = (screen.getByLabelText("Email") as HTMLInputElement).value;
+
+    for (const radio of [classicRadio, engineeringRadio, faangpathRadio]) {
+      await user.click(radio());
+      expect(radio().checked).toBe(true);
+      expect(nameInput().value).toBe(name);
+      expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe(email);
+      expect(screen.getByTestId("sample-badge")).toBeTruthy();
+      await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+    }
+
+    // The credit line names the theme behind whichever template is selected.
+    await user.click(classicRadio());
+    expect(screen.getByTestId("template-credit").textContent).toContain("RenderCV");
+  });
+
   it("saves the choice and reopens with it", async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -360,6 +385,25 @@ describe("PDF template switching", () => {
     cleanup();
     render(<App />);
     expect(engineeringRadio().checked).toBe(true);
+    expect(nameInput().value).toBe("Alex Rivera");
+  });
+
+  it("saves and reopens the Classic choice like the others", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+
+    await user.click(classicRadio());
+
+    await waitFor(() => {
+      const decoded = decodeResume(localStorage.getItem(STORAGE_KEY)!);
+      expect(decoded.ok && decoded.resume.template).toBe("classic");
+    });
+
+    cleanup();
+    render(<App />);
+    expect(classicRadio().checked).toBe(true);
+    expect(engineeringRadio().checked).toBe(false);
     expect(nameInput().value).toBe("Alex Rivera");
   });
 
@@ -403,6 +447,22 @@ describe("PDF template switching", () => {
     await user.click(within(await screen.findByRole("group", { name: "Confirm restore" })).getByText("Replace resume"));
     await waitFor(() => expect(nameInput().value).toBe("Newer Backup"));
     expect(engineeringRadio().checked).toBe(true);
+
+    const classic = JSON.stringify({
+      app: "resume-generator",
+      format: 1,
+      savedAt: new Date().toISOString(),
+      resume: {
+        ...JSON.parse(JSON.stringify(sampleForTest)),
+        template: "classic",
+        basics: { ...sampleForTest.basics, name: "Classic Backup" },
+      },
+    });
+    fireEvent.change(input, { target: { files: [new File([classic], "classic.json", { type: "application/json" })] } });
+    await user.click(within(await screen.findByRole("group", { name: "Confirm restore" })).getByText("Replace resume"));
+    await waitFor(() => expect(nameInput().value).toBe("Classic Backup"));
+    expect(classicRadio().checked).toBe(true);
+    expect(engineeringRadio().checked).toBe(false);
   });
 
   it("never shows the previous template's slow render after a switch", async () => {
@@ -412,7 +472,11 @@ describe("PDF template switching", () => {
     let engineeringDelayMs = 0;
     toSvg.mockImplementation(async (source: string, json: string) => {
       const name = (JSON.parse(json) as { basics: { name: string } }).basics.name;
-      const label = source.includes('font: "XCharter"') ? "engineeringresumes" : "faangpath";
+      const label = source.includes('font: "XCharter"')
+        ? "engineeringresumes"
+        : source.includes('font: "Source Sans 3"')
+          ? "classic"
+          : "faangpath";
       const delay = label === "engineeringresumes" ? engineeringDelayMs : 700;
       if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
       return { svg: `<svg data-testid="typst-svg" data-template="${label}"><text>${name}</text></svg>`, durationMs: 1 };

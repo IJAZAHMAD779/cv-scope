@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createEngine, type TypstEngine } from "./engine";
-import { ENGINEERINGRESUMES, FAANGPATH, type Template } from "../templates/registry";
+import { CLASSIC, ENGINEERINGRESUMES, FAANGPATH, type Template } from "../templates/registry";
 import { serializeResume } from "../model/resume";
 import { sampleResume } from "../model/sample";
 import { blankResume } from "../model/sections";
@@ -89,9 +89,9 @@ interface Case {
   nameAsRendered: string;
   /** Section headings in the order the sample's sectionOrder lists them. */
   headings: string[];
-  /** Family that must be embedded, and the one that must not be. */
-  font: string;
-  otherFont: string;
+  /** Families that must be embedded, and ones that must not appear at all. */
+  fonts: string[];
+  absentFonts: string[];
 }
 
 const CASES: Case[] = [
@@ -99,19 +99,26 @@ const CASES: Case[] = [
     template: FAANGPATH,
     nameAsRendered: "ALEX RIVERA",
     headings: ["OBJECTIVE", "EDUCATION", "SKILLS", "EXPERIENCE", "PROJECTS"],
-    font: "NewCM10",
-    otherFont: "XCharter",
+    fonts: ["NewCM10"],
+    absentFonts: ["XCharter", "SourceSans3", "FontAwesome7"],
   },
   {
     template: ENGINEERINGRESUMES,
     nameAsRendered: "Alex Rivera",
     headings: ["Summary", "Education", "Skills", "Experience", "Projects"],
-    font: "XCharter",
-    otherFont: "NewCM10",
+    fonts: ["XCharter"],
+    absentFonts: ["NewCM10", "SourceSans3", "FontAwesome7"],
+  },
+  {
+    template: CLASSIC,
+    nameAsRendered: "Alex Rivera",
+    headings: ["Summary", "Education", "Skills", "Experience", "Projects"],
+    fonts: ["SourceSans3", "FontAwesome7"],
+    absentFonts: ["NewCM10", "XCharter"],
   },
 ];
 
-describe.each(CASES)("$template.label", ({ template, nameAsRendered, headings, font, otherFont }) => {
+describe.each(CASES)("$template.label", ({ template, nameAsRendered, headings, fonts, absentFonts }) => {
   let engine: TypstEngine;
 
   beforeAll(async () => {
@@ -141,11 +148,11 @@ describe.each(CASES)("$template.label", ({ template, nameAsRendered, headings, f
     expect(result.text).toContain("B.S. in Computer Science");
   });
 
-  it("embeds its own fonts and none of the other template's", async () => {
+  it("embeds its own fonts and none of the other templates'", async () => {
     const pdf = await engine.toPdf(template.source, serializeResume(sampleResume));
     const raw = embeddedFontNames(pdf);
-    expect(raw).toContain(font);
-    expect(raw).not.toContain(otherFont);
+    for (const family of fonts) expect(raw, family).toContain(family);
+    for (const family of absentFonts) expect(raw, family).not.toContain(family);
   });
 
   it("keeps sections in reading order", async () => {
@@ -248,7 +255,46 @@ describe.each(CASES)("$template.label", ({ template, nameAsRendered, headings, f
   });
 });
 
-describe("both templates", () => {
+describe("Classic", () => {
+  it("draws the contact line's icons from the bundled Font Awesome fonts", async () => {
+    const engine = await engineFor(CLASSIC);
+    const { text } = await inspectPdf(
+      await engine.toPdf(CLASSIC.source, serializeResume(sampleResume)),
+    );
+    // Private-use codepoints, one per connection type in the sample resume.
+    expect(text).toContain("\uf3c5"); // location-dot, Solid
+    expect(text).toContain("\uf095"); // phone, Solid
+    expect(text).toContain("\uf0e0"); // envelope, Regular
+    expect(text).toContain("\uf08c"); // linkedin, Brands
+    expect(text).toContain("\uf09b"); // github, Brands
+    // The label stays next to its icon, so the row still reads without them.
+    expect(text).toContain("Austin, TX");
+    expect(text).toContain("(555) 234-5678");
+  });
+
+  it("adds a page footer only once the resume spans pages", async () => {
+    const engine = await engineFor(CLASSIC);
+    const short = await inspectPdf(
+      await engine.toPdf(CLASSIC.source, serializeResume(sampleResume)),
+    );
+    expect(short.pages).toBe(1);
+    expect(short.text).not.toContain("1/1");
+
+    const long = {
+      ...sampleResume,
+      experience: Array.from({ length: 12 }, (_, index) => ({
+        ...sampleResume.experience[index % sampleResume.experience.length]!,
+        id: `e${index}`,
+      })),
+    };
+    const many = await inspectPdf(await engine.toPdf(CLASSIC.source, serializeResume(long)));
+    expect(many.pages).toBeGreaterThanOrEqual(2);
+    expect(many.text).toContain(`Alex Rivera – 1/${many.pages}`);
+    expect(many.text).toContain(`Alex Rivera – ${many.pages}/${many.pages}`);
+  });
+});
+
+describe("all three templates", () => {
   it("refuses to compile a resume with an unsafe link", () => {
     const unsafe = {
       ...sampleResume,
@@ -262,9 +308,10 @@ describe("both templates", () => {
 
   it("print the same content, so switching cannot lose a word", async () => {
     const json = serializeResume(sampleResume);
-    const [faangpathPdf, engineeringPdf] = await Promise.all(
+    const pdfs = await Promise.all(
       CASES.map(async ({ template }) => inspectPdf(await (await engineFor(template)).toPdf(template.source, json))),
     );
+    const [first, ...rest] = pdfs;
 
     /** Every string the user typed, however deeply it is nested. */
     function userStrings(value: unknown, key = ""): string[] {
@@ -293,8 +340,7 @@ describe("both templates", () => {
           .split(" ")
           .filter(Boolean),
       );
-    const faangpathWords = words(faangpathPdf!.text);
-    const engineeringWords = words(engineeringPdf!.text);
+    const firstWords = words(first!.text);
 
     // Section headings are the template's own wording, so only the user's own
     // words are compared: switching template must not drop or alter content.
@@ -302,14 +348,18 @@ describe("both templates", () => {
     expect(strings.length).toBeGreaterThan(20);
     for (const text of strings) {
       for (const word of words(text)) {
-        expect(faangpathWords, `${text} → ${word}`).toContain(word);
-        expect(engineeringWords, `${text} → ${word}`).toContain(word);
+        expect(firstWords, `${text} → ${word}`).toContain(word);
+        for (const pdf of rest) {
+          expect(words(pdf.text), `${text} → ${word}`).toContain(word);
+        }
       }
     }
-    // The same destinations must be clickable in both. How many times a link
-    // is drawn (label and URL, for instance) is a layout choice.
+    // The same destinations must be clickable in all of them. How many times a
+    // link is drawn (label and URL, for instance) is a layout choice.
     const destinations = (links: string[]) => [...new Set(links)].sort();
-    expect(destinations(engineeringPdf!.links)).toEqual(destinations(faangpathPdf!.links));
+    for (const pdf of rest) {
+      expect(destinations(pdf.links)).toEqual(destinations(first!.links));
+    }
   });
 
   it("never mention RenderCV's own example text", async () => {

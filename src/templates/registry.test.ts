@@ -8,7 +8,7 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TEMPLATE, ENGINEERINGRESUMES, FAANGPATH, getTemplate, isTemplateId, templates } from "./registry";
+import { CLASSIC, DEFAULT_TEMPLATE, ENGINEERINGRESUMES, FAANGPATH, getTemplate, isTemplateId, templates } from "./registry";
 import { DEFAULT_TEMPLATE_ID, TEMPLATE_IDS } from "../model/resume";
 
 describe("template registry", () => {
@@ -47,21 +47,38 @@ describe("template registry", () => {
 
   it("uses a different font set per template, so fonts can load lazily", () => {
     const files = (template: typeof FAANGPATH) => template.fonts.map((font) => font.file);
-    expect(files(ENGINEERINGRESUMES).some((file) => files(FAANGPATH).includes(file))).toBe(false);
+    const sets = templates.map(files);
+    for (let a = 0; a < sets.length; a += 1) {
+      for (let b = a + 1; b < sets.length; b += 1) {
+        const shared = sets[a]!.filter((file) => sets[b]!.includes(file));
+        expect(shared, `${templates[a]!.id} / ${templates[b]!.id}`).toEqual([]);
+      }
+    }
+    // Classic needs both the text face and the icon fonts it draws with.
+    expect(files(CLASSIC).some((file) => file.startsWith("sourcesans3/"))).toBe(true);
+    expect(files(CLASSIC).some((file) => file.startsWith("fontawesome7/"))).toBe(true);
   });
 
   it("falls back to the default template instead of failing on an unknown id", () => {
     expect(getTemplate("engineeringresumes").id).toBe("engineeringresumes");
+    expect(getTemplate("classic").id).toBe("classic");
     expect(getTemplate("no-such-template").id).toBe(DEFAULT_TEMPLATE_ID);
     expect(isTemplateId("engineeringresumes")).toBe(true);
+    expect(isTemplateId("classic")).toBe(true);
     expect(isTemplateId("no-such-template")).toBe(false);
   });
 
-  it("keeps the two templates visibly different documents", () => {
-    expect(FAANGPATH.source).not.toBe(ENGINEERINGRESUMES.source);
-    // The new template is XCharter with a full-width rule under each heading.
+  it("keeps the templates visibly different documents", () => {
+    const sources = templates.map((template) => template.source);
+    expect(new Set(sources).size).toBe(templates.length);
+    // Engineering Resumes is XCharter, academic and black.
     expect(ENGINEERINGRESUMES.source).toContain('font: "XCharter"');
     expect(ENGINEERINGRESUMES.source).toContain("0.5pt");
+    // Classic is Source Sans 3 with blue accents, icons and a partial rule.
+    expect(CLASSIC.source).toContain('font: "Source Sans 3"');
+    expect(CLASSIC.source).toContain("Font Awesome 7");
+    expect(CLASSIC.source).toContain("004F90");
+    // FAANGPath Simple is New Computer Modern, all small caps.
     expect(FAANGPATH.source).toContain("New Computer Modern");
   });
 });

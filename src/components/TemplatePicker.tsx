@@ -50,7 +50,7 @@ export function TemplatePicker({ value, onChange }: Props) {
 
       {active && (
         <p data-testid="template-credit" className="mt-1 text-[0.7rem] leading-relaxed text-slate-400">
-          {active.credit.name} by {active.credit.author}, licensed {active.credit.license}.
+          {active.credit.name} — {active.credit.author}. Licensed {active.credit.license}.
         </p>
       )}
     </section>

@@ -392,7 +392,7 @@ export default function App() {
           <DataMenu resume={resume} onReplace={replaceResume} onClear={clearEverything} />
 
           <p className="px-1 pb-4 text-[0.7rem] leading-relaxed text-slate-500">
-            {template.credit.name} by {template.credit.author}, licensed {template.credit.license}. {template.credit.changes}{" "}
+            {template.credit.name} — {template.credit.author}. Licensed {template.credit.license}. {template.credit.changes}{" "}
             Fonts:{" "}
             {[...new Set(template.fonts.map((font) => `${font.family} (${font.license})`))].join(", ")}. Licences and
             sources are in <code>licenses/</code> and <code>THIRD_PARTY_NOTICES.md</code>. No ATS can be guaranteed to

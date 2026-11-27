@@ -1,4 +1,4 @@
-# XCharter — the font the RenderCV Engineering Resumes template uses
+# XCharter — the font the Engineering Resumes template uses
 
 The second template is set in **XCharter**, Michael Sharpe's extension of
 Bitstream Charter with small caps, old-style figures and superior figures. The

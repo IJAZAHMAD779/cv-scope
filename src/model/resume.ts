@@ -17,7 +17,7 @@ import { z } from "zod";
  * before templates existed decodes to — older data therefore opens in
  * FAANGPath, exactly as it was saved.
  */
-export const TEMPLATE_IDS = ["faangpath", "engineeringresumes"] as const;
+export const TEMPLATE_IDS = ["faangpath", "engineeringresumes", "classic"] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 export const DEFAULT_TEMPLATE_ID: TemplateId = "faangpath";
 

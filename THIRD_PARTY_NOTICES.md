@@ -35,7 +35,7 @@ is loaded from a CDN at runtime.
 - Ported to Typst; the changes are listed in
   [`licenses/FAANGPATH-SIMPLE.md`](licenses/FAANGPATH-SIMPLE.md).
 
-## RenderCV Engineering Resumes template (MIT)
+## Engineering Resumes template (inspired by RenderCV, MIT)
 
 - Second template: `src/templates/engineeringresumes.typ`, a re-creation of
   RenderCV's `engineeringresumes` theme for this app's data model.
@@ -44,6 +44,42 @@ is loaded from a CDN at runtime.
   0.3.0 (compiler 0.14.0) was read, **not** vendored or imported.
 - Licence: MIT — [`licenses/RENDERCV-LICENSE.txt`](licenses/RENDERCV-LICENSE.txt)
 - Details, including what was and was not taken: [`licenses/RENDERCV.md`](licenses/RENDERCV.md)
+
+## Classic template (inspired by RenderCV, MIT)
+
+- Third template: `src/templates/classic.typ`, a re-creation of RenderCV's
+  default `classic` theme for this app's data model.
+- Upstream: <https://github.com/rendercv/rendercv>, commit
+  `1d4b87bc427e4cf61c0ef49623c971b0e2224708`; the theme is defined by the
+  defaults in `classic_theme.py` (there is no `classic.yaml`). The Typst package
+  `@preview/rendercv` 0.3.0 was read, **not** vendored or imported.
+- Licence: MIT — [`licenses/RENDERCV-LICENSE.txt`](licenses/RENDERCV-LICENSE.txt)
+- Details, including what was and was not taken and the departures from the
+  reference: [`licenses/RENDERCV-CLASSIC.md`](licenses/RENDERCV-CLASSIC.md)
+
+## Source Sans 3 fonts (SIL OFL 1.1)
+
+- `SourceSans3-Regular.ttf`, `SourceSans3-Bold.ttf`, `SourceSans3-It.ttf`
+  (Version 3.052), served from `public/fonts/sourcesans3/`, downloaded only when
+  the Classic template is selected.
+- Copyright 2010–2024 Adobe. Licence: SIL Open Font License 1.1 with the
+  Reserved Font Name “Source”; the files are unmodified.
+- Full text: [`licenses/sourcesans3/OFL.txt`](licenses/sourcesans3/OFL.txt).
+- Provenance, hashes and the reserved-name note:
+  [`licenses/SOURCESANS3.md`](licenses/SOURCESANS3.md).
+
+## Font Awesome Free 7 (icons CC BY 4.0, fonts OFL 1.1)
+
+- `FontAwesome7Free-Solid-900.otf`, `FontAwesome7Free-Regular-400.otf`,
+  `FontAwesome7Brands-Regular-400.otf` — Font Awesome Free 7.3.1, served from
+  `public/fonts/fontawesome7/`, downloaded only when the Classic template is
+  selected.
+- **Icons: Font Awesome Free 7.3.1 by Fonticons, Inc., licensed CC BY 4.0.**
+  Font files: SIL OFL 1.1. Copyright Fonticons, Inc.
+  <https://fontawesome.com>
+- Full text: [`licenses/fontawesome/LICENSE.txt`](licenses/fontawesome/LICENSE.txt).
+- Glyphs used, codepoints, hashes and the required attribution:
+  [`licenses/FONT-AWESOME.md`](licenses/FONT-AWESOME.md).
 
 ## Engineering Resumes design (MIT)
 
@@ -55,7 +91,7 @@ is loaded from a CDN at runtime.
 
 - `XCharter-Roman.ttf`, `XCharter-Bold.ttf`, `XCharter-Italic.ttf`
   (Version 1.221), served from `public/fonts/xcharter/`, downloaded only when
-  the RenderCV Engineering Resumes template is selected.
+  the Engineering Resumes template is selected.
 - Font licence: **Bitstream Charter free licence** (free to use, copy, modify,
   sublicense, sell and redistribute), with the notice kept intact and the
   Charter trademark acknowledged. XCharter's own support files are LPPL-1.3, but
