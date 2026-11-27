@@ -14,3 +14,9 @@ probe*.mjs
 
 # Generated from node_modules by scripts/prepare-typst-wasm.mjs
 public/typst/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
