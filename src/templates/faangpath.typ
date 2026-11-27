@@ -87,9 +87,15 @@
   v(4pt)
 }
 
+// Editors leave blank lines behind while typing; never print those.
+#let filled(items) = items.filter(item => item.trim() != "")
+
 #let bullets(items) = {
-  set list(marker: [•], indent: 0.12in, body-indent: 0.5em, spacing: 2.4pt)
-  list(..items)
+  let entries = filled(items)
+  if entries.len() > 0 {
+    set list(marker: [•], indent: 0.12in, body-indent: 0.5em, spacing: 2.4pt)
+    list(..entries)
+  }
 }
 
 // Education: "Degree, Institution" on one line, dates on the right.
@@ -101,7 +107,7 @@
     text(entry.title, weight: "bold") + ", " + entry.subtitle
   }
   split-row(headline, text(dates))
-  for note in entry.bullets { note }
+  for note in filled(entry.bullets) { note }
   v(3pt)
 }
 
@@ -123,9 +129,9 @@
     columns: (auto, 1fr),
     column-gutter: 2.4em,
     row-gutter: 0.35em,
-    ..groups.map(group => (
+    ..groups.filter(group => filled(group.items).len() > 0).map(group => (
       text(group.label, weight: "bold"),
-      group.items.join(", "),
+      filled(group.items).join(", "),
     )).flatten()
   )
 }
@@ -179,8 +185,10 @@
   let matches = data.customSections.filter(section => section.id == id)
   if matches.len() > 0 {
     let section = matches.first()
-    section-heading(section.title)
-    bullets(section.items)
+    if filled(section.items).len() > 0 {
+      section-heading(section.title)
+      bullets(section.items)
+    }
   }
 }
 
