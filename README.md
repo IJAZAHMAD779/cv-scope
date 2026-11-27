@@ -6,9 +6,9 @@ selectable text — or an editable DOCX.
 
 No account, no backend, no database, no AI. Resume data never leaves the device.
 
-**Status: phase 1 (proof of concept).** One template, sample data, live preview
-and PDF export work. The editor, DOCX export and the remaining templates are
-planned — see [Roadmap](#roadmap).
+**Status: phase 2 (editor).** One template, a full editor with autosave, a live
+preview, PDF export, and JSON backup/restore. DOCX export and the remaining
+templates are planned — see [Roadmap](#roadmap).
 
 ![FAANGPath Simple template rendered by the app](docs/sample-faangpath.png)
 
@@ -55,7 +55,14 @@ and `mailto` by the schema before they reach a template.
 | Path | What lives there |
 |---|---|
 | `src/model/resume.ts` | The resume schema (Zod), URL safety rules, helpers |
-| `src/model/sample.ts` | The sample resume used by the phase-1 preview |
+| `src/model/sample.ts` | The sample resume a first visit starts from |
+| `src/model/sections.ts` | Pure operations: reorder, add, delete, normalize |
+| `src/model/draft.ts` | Forgiving draft/backup encoding and decoding |
+| `src/model/validate.ts` | Field-level issues and completeness hints |
+| `src/storage/local.ts` | localStorage draft storage, with readable failures |
+| `src/editor/` | The form: basics, entries, skills, projects, custom sections |
+| `src/preview/usePreview.ts` | Debounced, stale-safe compile loop |
+| `src/components/` | Preview pane, backup menu, download helpers |
 | `src/templates/faangpath.typ` | Typst port of the FAANGPath Simple layout |
 | `src/templates/registry.ts` | Template metadata, licences and credit |
 | `src/typst/engine.ts` | Environment-agnostic compiler/renderer wrapper |
@@ -64,6 +71,8 @@ and `mailto` by the schema before they reach a template.
 | `src/App.tsx` | Preview, render status and PDF download |
 | `licenses/` | Licence texts and attribution for templates and fonts |
 | `docs/` | Rendered example output |
+| `tests/e2e/` | Playwright specs for the main flows |
+| `.github/workflows/ci.yml` | CI: build, unit tests, Playwright |
 
 ## Getting started
 
@@ -80,10 +89,34 @@ which copies the two Typst wasm modules from `node_modules` into `public/typst/`
 
 Requires Node 20 or newer.
 
+## Editing, autosave and backups
+
+- **Every keystroke is kept.** The draft is stored as typed, so an unfinished
+  link or a half-written sentence is never rejected, dropped or rewritten. Strict
+  validation only runs when rendering or exporting.
+- **Autosave** writes to `localStorage` (`resume-generator/draft`) 300 ms after
+  the last edit. If the browser refuses the write — storage full, cookies
+  blocked — the app keeps the in-memory draft, says so in the header, and warns
+  before you close the tab.
+- **Preview** waits for a pause in typing, keeps the last good render on screen
+  while the next one compiles, and discards results from an older draft so a slow
+  compile can never replace a newer one.
+- **Destructive actions ask first.** Deleting an entry or a custom section offers
+  an undo for a few seconds; clearing everything and restoring a backup need an
+  explicit confirmation.
+- **Backups** are a single JSON file with the draft inside. Importing validates
+  the file and shows a confirmation; a wrong or corrupt file leaves the current
+  resume untouched.
+- **Recovery.** If a stored draft cannot be decoded at all, the app does not
+  overwrite it: it starts from a blank resume and offers the raw saved data for
+  download.
+
 ## What is verified
 
-`npm test` compiles the sample resume through the same engine the browser uses
-and inspects the resulting PDF with pdf.js:
+`npm test` runs 61 tests: the schema, section operations, draft decoding,
+storage failures, the editor UI (jsdom), and the real compiler — the sample
+resume is compiled through the same engine the browser uses and the PDF is
+inspected with pdf.js:
 
 | Check | Result |
 |---|---|
@@ -95,6 +128,11 @@ and inspects the resulting PDF with pdf.js:
 | Long input stays valid PDF | ✅ every page keeps Letter width |
 | User text cannot inject Typst | ✅ markup is printed verbatim, no injected links |
 | Unsafe link schemes rejected | ✅ `javascript:` and friends fail validation |
+| Editor wiring: typing, autosave, debounce, undo | ✅ jsdom integration tests with a stub engine |
+| Older compiles never overwrite newer ones | ✅ out-of-order engine responses are ignored |
+| Real engine inside the React app | ✅ the app renders the real Typst SVG in jsdom |
+| Backup round trip, invalid files, confirmations | ✅ importing validates before replacing |
+| Draft survives a reload | ✅ storage round trip, plus a Playwright spec |
 
 Measured in Node on the sample resume (browser timings will differ slightly):
 
@@ -106,7 +144,7 @@ Measured in Node on the sample resume (browser timings will differ slightly):
 | PDF size | ~42 KB |
 | Compiler wasm | 28.3 MB raw / 10.8 MB gzip (hashed, immutable, cached) |
 | Renderer wasm | 972 KB raw / 360 KB gzip |
-| App JS | 352 KB raw / 108 KB gzip |
+| App JS | 382 KB raw / 117 KB gzip |
 | Fonts | 2.6 MB |
 
 The compiler wasm is the dominant cost and is fetched lazily, only when the
@@ -116,10 +154,11 @@ will take a few seconds.
 
 ### Not yet tested
 
-- The Playwright end-to-end flow: no browser is available in the current
-  development sandbox, so the UI itself has only been exercised through the
-  engine tests plus manual checks of the built output.
-- Behaviour in Safari and Firefox.
+- **The Playwright suite has not been run.** The seven specs in
+  `tests/e2e/` are written and collected (`npx playwright test --list`), but this
+  development sandbox blocks the browser download, so they have not executed
+  anywhere yet. CI runs them on every push.
+- Behaviour in Safari and Firefox. Only Chromium is configured.
 - Real ATS parsers. The tests show that the PDF carries selectable text,
   correct reading order and link annotations, which is what such systems need,
   but **no project can guarantee how a particular ATS will parse a resume.**
@@ -142,14 +181,14 @@ relative to the original, as CC BY 4.0 requires.
 
 1. **Phase 1 — proof of concept (done).** FAANGPath template, sample data, live
    preview, PDF download, PDF quality tests.
-2. **Phase 2 — editor.** Form with validation, add/edit/delete/reorder sections
-   and entries, custom sections, autosave to `localStorage`, JSON backup and
-   restore, clear-data.
+2. **Phase 2 — editor (done).** Form with validation, add/edit/delete/reorder
+   sections and entries, custom sections, autosave to `localStorage`, JSON backup
+   and restore, clear-data, CI workflow.
 3. **Phase 3 — DOCX export.** Editable document with the same content and links.
 4. **Phase 4 — more templates**, one at a time, each with its own licence review
    and visual comparison.
 5. **Phase 5 — polish.** Accessibility, mobile layout, error messages,
-   Playwright tests, CI, deployment notes.
+   deployment notes, and the parts of CI that need a real browser.
 
 ## Privacy
 
