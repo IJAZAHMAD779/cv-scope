@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { unzipSync } from "fflate";
 
 /**
  * The main flow, end to end with the real compiler.
@@ -188,6 +189,42 @@ test.describe("resume editor", () => {
 
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(pdf.byteLength).toBeGreaterThan(20_000);
+  });
+
+  test("downloads a DOCX built from the latest edits", async ({ page }) => {
+    await page.goto("/");
+    await waitForPreview(page);
+
+    // Edit the name and export straight away: the debounced preview has not
+    // necessarily recompiled, but the file must still hold the new name.
+    await page.getByLabel("Full name").fill("Docx Download");
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByTestId("download-docx").click();
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toBe("docx-download.docx");
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(chunk as Buffer);
+    const file = Buffer.concat(chunks);
+
+    // A .docx is a zip, so it must start with "PK".
+    expect(file.subarray(0, 2).toString()).toBe("PK");
+    expect(file.byteLength).toBeGreaterThan(5_000);
+
+    const zip = unzipSync(new Uint8Array(file));
+    const decode = (name: string) => new TextDecoder().decode(zip[name]);
+    const documentXml = decode("word/document.xml");
+
+    expect(documentXml).toContain("DOCX DOWNLOAD");
+    expect(documentXml).not.toContain("ALEX RIVERA");
+    // Real structure, not styled text: a Heading 1 per section and a real list.
+    expect(documentXml).toContain('<w:pStyle w:val="Heading1"/>');
+    expect(documentXml).toContain("<w:numPr>");
+    expect(decode("word/numbering.xml")).toContain('<w:numFmt w:val="bullet"/>');
+    // Links are relationships, not decoration.
+    expect(decode("word/_rels/document.xml.rels")).toContain("https://linkedin.com/in/alexrivera");
   });
 
   test("warns about an invalid link and keeps the last preview", async ({ page }) => {

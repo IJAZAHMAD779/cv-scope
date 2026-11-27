@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { STORAGE_KEY } from "./storage/local";
 import { decodeResume } from "./model/draft";
+import { unzipSync } from "fflate";
 
 /** Fake engine: echoes the resume name into the "SVG" so we can see updates. */
 const toSvg = vi.fn(async (_source: string, json: string) => {
@@ -301,6 +302,103 @@ describe("editor", () => {
     );
     expect(nameInput().value).toBe("Alex Rivera");
     expect(screen.queryByRole("group", { name: "Confirm restore" })).toBeNull();
+  });
+});
+
+
+describe("DOCX export", () => {
+  /** Captures the blobs the app hands to the browser, and stops navigation. */
+  function captureDownloads(): Blob[] {
+    const blobs: Blob[] = [];
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      writable: true,
+      value: (blob: Blob) => {
+        blobs.push(blob);
+        return "blob:test";
+      },
+    });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: () => {} });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    return blobs;
+  }
+
+  /** Reads a blob; this jsdom build has no Blob.arrayBuffer. */
+  function bytesOf(blob: Blob): Promise<Uint8Array> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(blob);
+    });
+  }
+
+  async function documentXml(blob: Blob): Promise<string> {
+    const files = unzipSync(await bytesOf(blob));
+    const part = files["word/document.xml"];
+    if (!part) throw new Error("word/document.xml is missing");
+    return new TextDecoder().decode(part);
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("downloads a DOCX of the latest edit, even before the preview catches up", async () => {
+    const user = userEvent.setup();
+    const blobs = captureDownloads();
+    render(<App />);
+
+    await user.clear(nameInput());
+    await user.type(nameInput(), "Instant Edit");
+
+    // Deliberately no wait for the debounced preview: the file must still hold
+    // the newest keystrokes.
+    await user.click(screen.getByTestId("download-docx"));
+
+    await waitFor(() => expect(blobs).toHaveLength(1), { timeout: 15_000 });
+    const xml = await documentXml(blobs[0]!);
+    expect(xml).toContain("INSTANT EDIT");
+    expect(xml).not.toContain("ALEX RIVERA");
+  });
+
+  it("refuses a DOCX with an unsafe link, using the PDF's rule", async () => {
+    const user = userEvent.setup();
+    const blobs = captureDownloads();
+    render(<App />);
+
+    const url = screen.getAllByLabelText("URL")[0]!;
+    await user.clear(url);
+    await user.type(url, "javascript:alert(1)");
+
+    await user.click(screen.getByTestId("download-docx"));
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("alert").some((node) => /Fix this first:/.test(node.textContent ?? "")),
+      ).toBe(true),
+    );
+    expect(
+      screen.getAllByRole("alert").some((node) => /http, https and mailto/.test(node.textContent ?? "")),
+    ).toBe(true);
+    expect(blobs).toHaveLength(0);
+  });
+
+  it("shows the export button as busy and then idle again", async () => {
+    const user = userEvent.setup();
+    captureDownloads();
+    render(<App />);
+
+    await user.click(screen.getByTestId("download-docx"));
+
+    // The button goes back to its idle label and the progress line disappears
+    // once the file has been handed to the browser.
+    await waitFor(
+      () => expect(screen.getByTestId("download-docx").textContent).toBe("Download DOCX"),
+      { timeout: 15_000 },
+    );
+    expect((screen.getByTestId("download-docx") as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByTestId("docx-status")).toBeNull();
   });
 });
 
