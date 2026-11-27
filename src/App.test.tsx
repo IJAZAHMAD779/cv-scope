@@ -47,6 +47,42 @@ describe("editor", () => {
     await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
   });
 
+  it("labels the sample data and offers a blank start", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(screen.getByText("Sample data")).toBeTruthy();
+    expect(screen.getByText(/This is sample data/)).toBeTruthy();
+
+    await user.click(screen.getByText("Start blank"));
+
+    expect(nameInput().value).toBe("");
+    expect(screen.queryByText("Sample data")).toBeNull();
+    expect(screen.queryByText(/This is sample data/)).toBeNull();
+    // Nothing of the sample was written back to storage.
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("stops calling it sample data once a field changes", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(nameInput(), "!");
+    expect(screen.queryByText(/This is sample data/)).toBeNull();
+    expect(screen.queryByText("Sample data")).toBeNull();
+  });
+
+  it("can hide the sample notice without changing anything", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByText("Keep the sample"));
+    expect(screen.queryByText(/This is sample data/)).toBeNull();
+    // The resume is untouched, so the badge stays.
+    expect(screen.getByText("Sample data")).toBeTruthy();
+    expect(nameInput().value).toBe("Alex Rivera");
+  });
+
   it("saves automatically while typing", async () => {
     const user = userEvent.setup();
     render(<App />);

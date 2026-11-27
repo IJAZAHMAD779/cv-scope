@@ -91,6 +91,10 @@ Requires Node 20 or newer.
 
 ## Editing, autosave and backups
 
+- **Sample data is labelled.** A first visit opens the fictional sample resume
+  with a “Sample data” badge and a note in the editor, plus a one-click
+  **Start blank** that discards the sample (no confirmation needed, because
+  nothing of the user's is lost). Editing any field removes the label.
 - **Every keystroke is kept.** The draft is stored as typed, so an unfinished
   link or a half-written sentence is never rejected, dropped or rewritten. Strict
   validation only runs when rendering or exporting.
@@ -113,7 +117,7 @@ Requires Node 20 or newer.
 
 ## What is verified
 
-`npm test` runs 61 tests: the schema, section operations, draft decoding,
+`npm test` runs 64 tests: the schema, section operations, draft decoding,
 storage failures, the editor UI (jsdom), and the real compiler — the sample
 resume is compiled through the same engine the browser uses and the PDF is
 inspected with pdf.js:
@@ -154,7 +158,7 @@ will take a few seconds.
 
 ### Not yet tested
 
-- **The Playwright suite has not been run.** The seven specs in
+- **The Playwright suite has not been run.** The eight specs in
   `tests/e2e/` are written and collected (`npx playwright test --list`), but this
   development sandbox blocks the browser download, so they have not executed
   anywhere yet. CI runs them on every push.

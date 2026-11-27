@@ -39,6 +39,24 @@ test.describe("resume editor", () => {
     await expect(page.getByRole("button", { name: "Download PDF" })).toBeEnabled();
   });
 
+  test("labels the sample data and starts from blank", async ({ page }) => {
+    await page.goto("/");
+    await waitForPreview(page);
+
+    await expect(page.getByText("Sample data")).toBeVisible();
+    await expect(page.getByText(/This is sample data/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Start blank" }).click();
+
+    await expect(page.getByLabel("Full name")).toHaveValue("");
+    await expect(page.getByText("Sample data")).toHaveCount(0);
+    await expect(page.getByText(/This is sample data/)).toHaveCount(0);
+
+    // The blank start survives a reload instead of bringing the sample back.
+    await page.reload();
+    await expect(page.getByLabel("Full name")).toHaveValue("");
+  });
+
   test("keeps the draft after a reload", async ({ page }) => {
     await page.goto("/");
     await waitForPreview(page);

@@ -4,7 +4,7 @@ import { PreviewPane } from "./components/PreviewPane";
 import { saveBlob, saveText, slugify } from "./components/download";
 import { Editor } from "./editor/Editor";
 import { Button } from "./editor/ui";
-import { sampleResume } from "./model/sample";
+import { isSampleResume, sampleResume } from "./model/sample";
 import { trySerializeResume, type Resume } from "./model/resume";
 import { blankResume } from "./model/sections";
 import { completenessHints, validateResume } from "./model/validate";
@@ -50,10 +50,14 @@ export default function App() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [view, setView] = useState<"edit" | "preview">("edit");
+  /** The sample banner is explanatory, so it can be put away for this visit. */
+  const [sampleBannerDismissed, setSampleBannerDismissed] = useState(false);
   /** Set right after "clear all data" so the blank resume is not written back. */
   const skipNextSave = useRef(false);
 
   const issues = useMemo(() => validateResume(resume), [resume]);
+  const isSample = useMemo(() => isSampleResume(resume), [resume]);
+  const showSampleBanner = isSample && !sampleBannerDismissed;
   const hints = useMemo(() => completenessHints(resume), [resume]);
   const preview = usePreview(template.source, resume);
 
@@ -134,6 +138,16 @@ export default function App() {
     );
   }
 
+  /** From the sample straight to an empty resume, without a scary prompt. */
+  function startBlank() {
+    clearDraft();
+    skipNextSave.current = true;
+    setUndo(null);
+    setSampleBannerDismissed(true);
+    setResume(blankResume());
+    setNotice({ tone: "info", message: "Started from a blank resume. Nothing from the sample was kept." });
+  }
+
   function downloadStoredDraft() {
     saveText(readStoredDraft() ?? "", "stored-resume-data.json");
   }
@@ -146,7 +160,14 @@ export default function App() {
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <h1 className="text-base font-semibold">Resume Generator</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base font-semibold">Resume Generator</h1>
+              {isSample && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.7rem] font-medium text-amber-900">
+                  Sample data
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500">
               {template.label} · everything stays in this browser
             </p>
@@ -179,6 +200,25 @@ export default function App() {
 
       <main className="mx-auto grid max-w-[1600px] gap-6 px-4 py-4 lg:grid-cols-2">
         <div className={`space-y-4 ${editorHidden ? "hidden lg:block" : ""}`}>
+          {showSampleBanner && (
+            <div
+              role="status"
+              className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+            >
+              <p className="max-w-prose">
+                <strong>This is sample data.</strong> Everything below (Alex Rivera, the jobs, the
+                links) is fictional and only here to show the template. Edit any field to make it
+                yours, or start from an empty resume.
+              </p>
+              <div className="flex gap-2">
+                <Button variant="primary" onClick={startBlank}>
+                  Start blank
+                </Button>
+                <Button onClick={() => setSampleBannerDismissed(true)}>Keep the sample</Button>
+              </div>
+            </div>
+          )}
+
           {exportError && (
             <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
               {exportError}

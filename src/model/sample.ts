@@ -83,3 +83,14 @@ export const sampleResume: Resume = {
   ],
   sectionOrder: ["summary", "education", "skills", "experience", "projects", "custom:custom_1"],
 };
+
+/** Serialised once so the check below is cheap and stable. */
+const SAMPLE_JSON = JSON.stringify(sampleResume);
+
+/**
+ * True when the editor still holds the untouched sample. The UI uses this to
+ * label sample content and to offer "start blank" without a scary confirmation.
+ */
+export function isSampleResume(resume: Resume): boolean {
+  return JSON.stringify(resume) === SAMPLE_JSON;
+}
