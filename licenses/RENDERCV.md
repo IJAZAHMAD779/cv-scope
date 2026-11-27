@@ -15,11 +15,24 @@ of [RenderCV](https://github.com/rendercv/rendercv).
 | Design ancestor | “Engineering Resumes” by Sourabh Bajaj (MIT) — see [`SB2NOV-ENGINEERING-RESUMES.md`](SB2NOV-ENGINEERING-RESUMES.md) |
 | Adapted file | `src/templates/engineeringresumes.typ` |
 
-The Overleaf page named in the brief
+**Reference used: not the Overleaf page.** The page named in the brief
 (<https://www.overleaf.com/latex/templates/rendercv-engineeringresumes-theme/shwqvsxdgkjy>)
-was not reachable from the build environment, so the theme was taken from the
-upstream repository it is generated from. The Overleaf listing is a copy of
-that same theme; the licence we rely on is the upstream MIT licence.
+could not be reached from the build environment, so it was **not** fetched,
+opened or compared. The design was taken from the upstream repository above,
+and the visual comparison in [`../docs/templates.md`](../docs/templates.md) is
+against that repository's own example PDF
+(`examples/John_Doe_EngineeringresumesTheme_CV.pdf` at commit `1d4b87b`).
+
+**Whether that PDF is identical to the Overleaf listing is unverified.** They
+may differ in theme version, in how the document was generated (the repository
+ships both a YAML design config and a hand-written `.typ`, and its example PDF
+carries a top note and footer that the YAML config disables), and in the Typst
+compiler version used (0.14.0 is what the in-tree package declares). Nothing in
+this repository should be read as claiming a match with the Overleaf copy
+until that page has been fetched and compared.
+
+The licence we rely on is the upstream **MIT** licence, which is what applies to
+the theme's source.
 
 ## What we used, and what we did not
 
