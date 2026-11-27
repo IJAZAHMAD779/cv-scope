@@ -172,7 +172,7 @@ measured with its embedded text positions, so the numbers below are points:
 |---|---|---|
 | Page size / margins | 612×792 pt, 0.7in; content starts at x=50.4 | identical (x=50.4) |
 | Name | 30 pt bold `#004F90`, centred, baseline y=722 | identical (y=722) |
-| Contact row | 10 pt, icons 0.9em + 0.05cm, 0.5cm apart, y=693 | identical (y=693) |
+| Contact row | 10 pt, icons 0.9em, icon→label 3.3–3.5 pt, connections 14.1–14.2 pt apart, y=693 | identical (y=693; 3.3 pt and 14.2 pt) |
 | Accent colour | `#004F90` (sampled 0, 79, 144) | identical |
 | Section title | 1.4em (14 pt) bold, accent colour, x=50.4 | identical (x=50.4) |
 | Rule beside title | 0.5 pt, starts 0.1cm after the text, sits on the baseline | 0.1cm; gap 3.0 pt vs 2.8 pt |
@@ -206,8 +206,12 @@ measured with its embedded text positions, so the numbers below are points:
    way, so the same data reads the same in every template.
 5. **The contact row wraps to two centred lines.** The reference example has no
    phone number, so its line fits; this app's has one, so location + phone +
-   email + two links does not fit in one row. It is explicitly not justified, so
-   the wrapped line stays centred rather than being stretched.
+   email + two links does not fit in one row. Each connection is one unbreakable
+   box (as RenderCV's own `connection-with-icon` is), so the row breaks *between*
+   details and never inside one: `github.com/arivera` stays a single text run
+   instead of becoming `github.com/` + `arivera`. The row is explicitly not
+   justified, so the wrapped line stays centred rather than being stretched.
+   `src/typst/engine.test.ts` asserts the contact runs and their order.
 6. **Publications, numbered lists and italic author lists are absent.** They come
    from RenderCV's nine entry types and its Markdown support; this app has five
    standard sections plus bullet-list custom sections, and prints everything the

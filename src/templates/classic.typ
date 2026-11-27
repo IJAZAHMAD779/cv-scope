@@ -96,7 +96,15 @@
   else { "link" }
 }
 
-#let connection(icon-name, body) = [ #icon(icon-name) #h(0.05cm) #body ]
+// One connection is one unbreakable unit, as in RenderCV's `connection-with-icon`
+// (which also boxes the body): a contact detail must never be split over two
+// lines, so `github.com/arivera` cannot become `github.com/` + `arivera`. The gap
+// between units stays a real space, so the row breaks *between* connections; the
+// wide spacing is set on the contacts block below.
+#let connection(icon-name, body) = box[
+  #set text(spacing: 0.2em)
+  #icon(icon-name) #h(0.05cm) #box[#body]
+]
 
 // ---- header ----------------------------------------------------------------
 #block(above: 0pt, below: 0pt, width: 100%)[
@@ -115,12 +123,15 @@
   for entry in basics.links {
     parts.push(connection(icon-for-url(entry.url), link(entry.url, entry.label)))
   }
-  parts.join(h(0.5cm))
+  parts.join(" ")
 }
 
 #block(above: 0pt, below: 0pt, width: 100%)[
-  // Not justified: a contact line that has to wrap must stay centred.
+  // Not justified: a contact line that has to wrap must stay centred. The space
+  // between connections is the theme's 0.5cm, and it is the only place the row
+  // may break.
   #set par(leading: 1.02em, spacing: 0pt, justify: false)
+  #set text(spacing: 0.5cm)
   #align(center)[#text(fill: BLUE, contacts)]
 ]
 #v(0.2cm)

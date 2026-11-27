@@ -78,6 +78,27 @@ async function inspectPdf(pdf: Uint8Array): Promise<PdfText> {
   return { pages: doc.numPages, size, text: lines.join(" ").replace(/\s+/g, " "), links, fonts: [...fonts] };
 }
 
+/**
+ * The contact block's text runs, in reading order: the line nearest the name
+ * first, then left to right. Each run is what a parser gets as one token, so a
+ * run must never be half a URL or half an address.
+ */
+async function contactRuns(pdf: Uint8Array): Promise<string[]> {
+  const doc = await pdfjs.getDocument({ data: pdf.slice(), useSystemFonts: true }).promise;
+  const content = await (await doc.getPage(1)).getTextContent();
+  const runs: { str: string; x: number; y: number }[] = [];
+  for (const item of content.items) {
+    if ("str" in item && item.str.trim() !== "") {
+      runs.push({ str: item.str, x: item.transform[4], y: item.transform[5] });
+    }
+  }
+  const name = runs.reduce((highest, run) => (run.y > highest.y ? run : highest), runs[0]!);
+  return runs
+    .filter((run) => run.y < name.y && run.y > name.y - 60)
+    .sort((a, b) => b.y - a.y || a.x - b.x)
+    .map((run) => run.str);
+}
+
 /** Font names are stored in the PDF itself; a decoder is enough to see them. */
 function embeddedFontNames(pdf: Uint8Array): string {
   return new TextDecoder("latin1").decode(pdf);
@@ -270,6 +291,33 @@ describe("Classic", () => {
     // The label stays next to its icon, so the row still reads without them.
     expect(text).toContain("Austin, TX");
     expect(text).toContain("(555) 234-5678");
+  });
+
+  it("keeps every contact detail whole and in reading order", async () => {
+    const engine = await engineFor(CLASSIC);
+    const runs = await contactRuns(await engine.toPdf(CLASSIC.source, serializeResume(sampleResume)));
+
+    // The exact sequence a reader (or an ATS parser) sees: each icon directly in
+    // front of its detail, details left to right, the wrapped line afterwards.
+    expect(runs).toEqual([
+      "\u{f3c5}", "Austin, TX",
+      "\u{f095}", "(555) 234-5678",
+      "\u{f0e0}", "alex.rivera@example.com",
+      "\u{f08c}", "linkedin.com/in/alexrivera",
+      "\u{f09b}", "github.com/arivera",
+    ]);
+
+    // The icons are the only private-use characters, one per detail, and none of
+    // them leaks into a detail's run.
+    const privateUse = runs.flatMap((run) =>
+      [...run]
+        .filter((character) => {
+          const code = character.codePointAt(0)!;
+          return code >= 0xe000 && code <= 0xf8ff;
+        })
+        .map((character) => character.codePointAt(0)!.toString(16).toUpperCase()),
+    );
+    expect(privateUse).toEqual(["F3C5", "F095", "F0E0", "F08C", "F09B"]);
   });
 
   it("adds a page footer only once the resume spans pages", async () => {
