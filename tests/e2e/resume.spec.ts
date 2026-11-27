@@ -157,9 +157,12 @@ test.describe("resume editor", () => {
       )
       .toBe(true);
 
-    // Add a custom section, then delete it.
+    // Add a custom section, then delete it. The card is addressed by a stable
+    // hook: its heading is the field this test edits, so matching on it would
+    // stop resolving as soon as the title is renamed.
     await page.getByRole("button", { name: "+ Add custom section" }).click();
-    const card = page.locator("section", { hasText: "Custom section: New section" }).first();
+    const card = page.getByTestId("custom-section").last();
+    await expect(card).toBeVisible();
     await card.getByLabel("Section title").fill("Publications");
     await card.getByLabel("Entries").fill("Paper on compilers");
     await waitForPreviewText(page, "PUBLICATIONS");

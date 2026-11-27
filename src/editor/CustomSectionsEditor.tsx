@@ -35,6 +35,7 @@ export function CustomSectionEditor({
   return (
     <SectionCard
       title={`Custom section: ${section.title || "Untitled"}`}
+      testId="custom-section"
       description={`Shown as “${section.title || "Untitled"}” in the resume.`}
       actions={
         <>
