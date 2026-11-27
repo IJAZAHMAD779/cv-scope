@@ -1,8 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
+import {
+  previewText,
+  storedResume,
+  waitForPreview,
+  waitForPreviewText,
+  waitForStoredDraft,
+} from "./support";
 
 /**
- * The main flow, end to end with the real compiler.
+ * The main flow, end to end with the real compiler, against the production
+ * build (see `playwright.config.ts`).
  *
  * Two rules for these specs:
  *  - locators must resolve to exactly one element (Playwright's strict mode is
@@ -10,71 +18,10 @@ import { unzipSync } from "fflate";
  *    status text and notices are addressed through `data-testid` hooks;
  *  - the preview is an <svg> produced by Typst, so assertions read its text
  *    content rather than looking at pixels.
- */
-
-/**
- * Waits until Typst has rendered the first preview.
  *
- * If the engine fails instead, the test fails immediately with the message the
- * app shows, rather than after two minutes of silence.
+ * The preview/download helpers live in `support.ts`, shared with the
+ * production, mobile and accessibility specs.
  */
-async function waitForPreview(page: Page) {
-  const outcome = await Promise.race([
-    page
-      .locator(".resume-preview svg")
-      .first()
-      .waitFor({ state: "visible", timeout: 150_000 })
-      .then(() => "rendered" as const),
-    page
-      .getByTestId("preview-error")
-      .waitFor({ state: "visible", timeout: 150_000 })
-      .then(() => "failed" as const),
-  ]);
-
-  if (outcome === "failed") {
-    throw new Error(`The preview never rendered: ${await page.getByTestId("preview-error").innerText()}`);
-  }
-}
-
-/**
- * Text currently shown in the resume preview.
- *
- * The SVG carries an inline <style> block, so `textContent` of the whole
- * element starts with CSS. Cloning and dropping the styles keeps only the
- * resume text, which makes assertions about order meaningful.
- */
-async function previewText(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const svg = document.querySelector(".resume-preview svg");
-    if (!svg) return "";
-    const clone = svg.cloneNode(true) as Element;
-    clone.querySelectorAll("style").forEach((node) => node.remove());
-    return clone.textContent ?? "";
-  });
-}
-
-/** Reads the stored draft, so tests can assert on the data rather than pixels. */
-async function storedResume(page: Page): Promise<Record<string, unknown>> {
-  const raw = await page.evaluate(() => localStorage.getItem("resume-generator/draft") ?? "");
-  const parsed = JSON.parse(raw || "{}") as { resume?: Record<string, unknown> };
-  return parsed.resume ?? {};
-}
-
-/** Waits until the draft has been written to localStorage. */
-async function waitForStoredDraft(page: Page, needle: string) {
-  await expect
-    .poll(
-      () => page.evaluate(() => localStorage.getItem("resume-generator/draft") ?? ""),
-      { timeout: 20_000, message: `the stored draft should contain ${needle}` },
-    )
-    .toContain(needle);
-}
-
-async function waitForPreviewText(page: Page, needle: string) {
-  await expect
-    .poll(async () => previewText(page), { timeout: 30_000, message: `preview should contain ${needle}` })
-    .toContain(needle);
-}
 
 test.describe("resume editor", () => {
   test("renders the sample resume and updates the preview while typing", async ({ page }) => {

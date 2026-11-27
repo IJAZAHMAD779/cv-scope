@@ -1,10 +1,17 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * End-to-end tests: the real app, the real Typst compiler, a real browser.
+ * End-to-end tests against the **production build**.
+ *
+ * `npm run build` writes `dist/` (hashed assets, and the Typst wasm modules are
+ * copied into `public/typst/` by the prebuild step) and `vite preview` serves
+ * exactly those files. So these specs cover what Vercel serves: hashed asset
+ * names, no dev server client, real cache headers, and the lazy chunks that only
+ * load when a template or the DOCX writer is first used.
  *
  * The first render downloads the 29 MB engine and compiles, so timeouts here are
- * generous on purpose.
+ * generous on purpose. Nothing is retried to hide a failure: retries exist only
+ * to absorb a genuinely flaky network hiccup on CI runners.
  */
 export default defineConfig({
   testDir: "tests/e2e",
@@ -17,15 +24,21 @@ export default defineConfig({
   // readable through the API even when the raw job log is not.
   reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: "http://127.0.0.1:4173",
     trace: "retain-on-failure",
     video: "off",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec\.ts/ },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec\.ts/ },
+  ],
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
-    url: "http://127.0.0.1:5173",
+    // Build, then serve the built files: no dev server, no HMR client.
+    command: "npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 300_000,
+    stdout: "pipe",
+    stderr: "pipe",
   },
 });
