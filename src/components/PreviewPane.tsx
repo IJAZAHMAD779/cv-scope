@@ -15,7 +15,7 @@ export function PreviewPane({ preview }: Props) {
 
   return (
     <div className="flex h-full flex-col gap-2">
-      <div className="flex items-center justify-between text-xs text-slate-500">
+      <div className="flex items-center justify-between text-xs text-slate-600">
         <span aria-live="polite" data-testid="preview-status">
           {status === "starting" && "Preparing preview…"}
           {status === "compiling" && svg && "Updating preview…"}
@@ -23,7 +23,7 @@ export function PreviewPane({ preview }: Props) {
           {status === "invalid" && "Preview paused — a field needs attention."}
           {status === "error" && svg && "Showing the last good preview."}
         </span>
-        {status === "ready" && <span className="text-slate-400">Typst, in your browser</span>}
+        {status === "ready" && <span className="text-slate-600">Typst, in your browser</span>}
       </div>
 
       {status === "invalid" && message && (
@@ -56,6 +56,7 @@ export function PreviewPane({ preview }: Props) {
         {svg ? (
           <div
             className={`resume-preview h-full overflow-auto ${status === "compiling" ? "opacity-70" : ""}`}
+            role="region"
             aria-label="Resume preview"
             // Produced locally by Typst from JSON data; it never contains user HTML.
             dangerouslySetInnerHTML={{ __html: svg }}
@@ -72,7 +73,7 @@ export function PreviewPane({ preview }: Props) {
                 <p className="text-sm font-medium text-slate-700">
                   {percent === null ? "Downloading the typesetting engine…" : `Downloading the typesetting engine… ${percent}%`}
                 </p>
-                <p className="max-w-sm text-xs text-slate-500">
+                <p className="max-w-sm text-xs text-slate-600">
                   Typst is about 28 MB and is cached by your browser after the first visit.
                 </p>
                 <div

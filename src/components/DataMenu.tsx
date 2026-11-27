@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { decodeResume, encodeResume } from "../model/draft";
 import type { Resume } from "../model/resume";
 import { Button, SectionCard } from "../editor/ui";
@@ -18,12 +18,42 @@ interface Props {
  *
  * Restoring never touches the current resume until the file has been decoded
  * and the user confirms, so a wrong file cannot wipe a draft.
+ *
+ * The two confirmations are inline panels rather than modal dialogs, so keyboard
+ * focus is moved onto their safe choice (Cancel) when they open, Escape closes
+ * them, and focus returns to the button that opened them.
  */
 export function DataMenu({ resume, onReplace, onClear }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<{ resume: Resume; fileName: string } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [focusAfterClose, setFocusAfterClose] = useState<string | null>(null);
+
+  // Cancel is focused first on purpose: Enter then never destroys the draft.
+  useEffect(() => {
+    if (pending) document.getElementById("cancel-restore")?.focus();
+  }, [pending]);
+
+  useEffect(() => {
+    if (confirmClear) document.getElementById("cancel-clear")?.focus();
+  }, [confirmClear]);
+
+  useEffect(() => {
+    if (!focusAfterClose) return;
+    document.getElementById(focusAfterClose)?.focus();
+    setFocusAfterClose(null);
+  }, [focusAfterClose]);
+
+  function closeRestore() {
+    setPending(null);
+    setFocusAfterClose("restore-trigger");
+  }
+
+  function closeClear() {
+    setConfirmClear(false);
+    setFocusAfterClose("clear-trigger");
+  }
 
   function downloadBackup() {
     saveText(encodeResume(resume), `resume-backup-${today()}.json`, "application/json");
@@ -53,7 +83,9 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
       <div className="flex flex-wrap gap-2">
         <Button onClick={downloadBackup}>Download JSON backup</Button>
 
-        <Button onClick={() => fileInput.current?.click()}>Restore from file…</Button>
+        <Button id="restore-trigger" onClick={() => fileInput.current?.click()}>
+          Restore from file…
+        </Button>
         <input
           ref={fileInput}
           type="file"
@@ -68,7 +100,15 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
           }}
         />
 
-        <Button variant="danger" onClick={() => { setConfirmClear(true); setPending(null); setError(null); }}>
+        <Button
+          id="clear-trigger"
+          variant="danger"
+          onClick={() => {
+            setConfirmClear(true);
+            setPending(null);
+            setError(null);
+          }}
+        >
           Clear all data
         </Button>
       </div>
@@ -84,7 +124,17 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
       )}
 
       {pending && (
-        <div role="group" aria-label="Confirm restore" className="rounded-md border border-amber-300 bg-amber-50 p-3">
+        <div
+          role="group"
+          aria-label="Confirm restore"
+          className="rounded-md border border-amber-300 bg-amber-50 p-3"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              closeRestore();
+            }
+          }}
+        >
           <p className="text-xs text-amber-900">
             Replace the current resume with <strong>{pending.fileName}</strong>? This overwrites what is in the
             editor now.
@@ -95,17 +145,30 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
               onClick={() => {
                 onReplace(pending.resume);
                 setPending(null);
+                setFocusAfterClose("restore-trigger");
               }}
             >
               Replace resume
             </Button>
-            <Button onClick={() => setPending(null)}>Cancel</Button>
+            <Button id="cancel-restore" onClick={closeRestore}>
+              Cancel
+            </Button>
           </div>
         </div>
       )}
 
       {confirmClear && (
-        <div role="group" aria-label="Confirm clear" className="rounded-md border border-red-300 bg-red-50 p-3">
+        <div
+          role="group"
+          aria-label="Confirm clear"
+          className="rounded-md border border-red-300 bg-red-50 p-3"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              closeClear();
+            }
+          }}
+        >
           <p className="text-xs text-red-900">
             Delete the saved draft and start from a blank resume? This cannot be undone — download a backup
             first if you are unsure.
@@ -116,11 +179,14 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
               onClick={() => {
                 onClear();
                 setConfirmClear(false);
+                setFocusAfterClose("clear-trigger");
               }}
             >
               Delete everything
             </Button>
-            <Button onClick={() => setConfirmClear(false)}>Cancel</Button>
+            <Button id="cancel-clear" onClick={closeClear}>
+              Cancel
+            </Button>
           </div>
         </div>
       )}

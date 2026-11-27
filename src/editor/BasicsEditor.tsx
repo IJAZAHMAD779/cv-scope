@@ -1,6 +1,6 @@
 import { createId, type Resume } from "../model/resume";
 import { firstIssue, type Issue } from "../model/validate";
-import { Button, IconButton, SectionCard, TextField, TwoColumns } from "./ui";
+import { Button, IconButton, SectionCard, TextField, TwoColumns, useFocusRequest } from "./ui";
 
 interface Props {
   resume: Resume;
@@ -12,6 +12,20 @@ interface Props {
 export function BasicsEditor({ resume, issues, onChange }: Props) {
   const basics = resume.basics;
   const setBasics = (patch: Partial<typeof basics>) => onChange({ ...resume, basics: { ...basics, ...patch } });
+  const requestFocus = useFocusRequest();
+
+  /** Adds a link and puts the cursor in its first field. */
+  const addLink = () => {
+    setBasics({ links: [...basics.links, { id: createId("link"), label: "", url: "" }] });
+    requestFocus(`link-${basics.links.length}-label`);
+  };
+
+  /** Removes a link and keeps focus in the list (or on the add button). */
+  const removeLink = (index: number) => {
+    setBasics({ links: basics.links.filter((_, position) => position !== index) });
+    const next = Math.min(index, basics.links.length - 2);
+    requestFocus(next >= 0 ? `link-${next}-remove` : "link-add");
+  };
 
   return (
     <SectionCard title="Basics" description="How employers reach you. Keep this short.">
@@ -66,16 +80,14 @@ export function BasicsEditor({ resume, issues, onChange }: Props) {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Links</h3>
-          <Button
-            onClick={() => setBasics({ links: [...basics.links, { id: createId("link"), label: "", url: "" }] })}
-          >
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Links</h3>
+          <Button id="link-add" onClick={addLink}>
             + Add link
           </Button>
         </div>
 
         {basics.links.length === 0 && (
-          <p className="text-xs text-slate-500">Add LinkedIn, GitHub or a portfolio. Links stay clickable in the PDF.</p>
+          <p className="text-xs text-slate-600">Add LinkedIn, GitHub or a portfolio. Links stay clickable in the PDF.</p>
         )}
 
         {basics.links.map((link, index) => (
@@ -108,8 +120,9 @@ export function BasicsEditor({ resume, issues, onChange }: Props) {
             />
             <div className="pb-1">
               <IconButton
+                id={`link-${index}-remove`}
                 label={`Remove link ${index + 1}`}
-                onClick={() => setBasics({ links: basics.links.filter((item) => item.id !== link.id) })}
+                onClick={() => removeLink(index)}
               >
                 ✕
               </IconButton>

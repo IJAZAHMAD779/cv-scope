@@ -15,7 +15,7 @@ import { CustomSectionEditor } from "./CustomSectionsEditor";
 import { EntriesEditor } from "./EntriesEditor";
 import { ProjectsEditor } from "./ProjectsEditor";
 import { SkillsEditor } from "./SkillsEditor";
-import { Button, IconButton, SectionCard, TextAreaField } from "./ui";
+import { Button, IconButton, SectionCard, TextAreaField, useFocusRequest } from "./ui";
 
 interface Props {
   resume: Resume;
@@ -29,6 +29,24 @@ interface Props {
  */
 export function Editor({ resume, issues, onChange }: Props) {
   const order = normalizeSectionOrder(resume);
+  const requestFocus = useFocusRequest();
+
+  /** Adds a section and puts the cursor in its title field. */
+  const addSection = () => {
+    onChange(addCustomSection(resume), "Added a custom section.");
+    requestFocus(`customSections.${resume.customSections.length}-title`);
+  };
+
+  /**
+   * Deletes a section and keeps focus in the list: the next section's delete
+   * button, or the add button once the last one is gone.
+   */
+  const deleteSection = (sectionId: string, title: string) => {
+    const position = resume.customSections.findIndex((item) => item.id === sectionId);
+    onChange(deleteCustomSection(resume, sectionId), `Deleted the “${title || "untitled"}” section.`);
+    const next = Math.min(position, resume.customSections.length - 2);
+    requestFocus(next >= 0 ? `customSections.${next}-delete` : "add-custom-section");
+  };
 
   const orderActions = (key: string, index: number): ReactNode => {
     const name = sectionLabel(resume, key);
@@ -132,12 +150,7 @@ export function Editor({ resume, issues, onChange }: Props) {
           issues={issues}
           onChange={onChange}
           onMove={(offset) => onChange(moveSection(resume, key, offset))}
-          onDelete={() =>
-            onChange(
-              deleteCustomSection(resume, id),
-              `Deleted the “${section.title || "untitled"}” section.`,
-            )
-          }
+          onDelete={() => deleteSection(id, section.title)}
         />
       );
     }
@@ -151,10 +164,10 @@ export function Editor({ resume, issues, onChange }: Props) {
       {order.map(renderSection)}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-3">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-600">
           Add your own section — “Activities”, “Publications”, “Awards”, anything.
         </p>
-        <Button onClick={() => onChange(addCustomSection(resume), "Added a custom section.")}>
+        <Button id="add-custom-section" onClick={addSection}>
           + Add custom section
         </Button>
       </div>

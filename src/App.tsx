@@ -246,7 +246,7 @@ export default function App() {
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               {template.label} · everything stays in this browser
             </p>
           </div>
@@ -254,7 +254,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2">
             <SaveIndicator state={saveState} />
             {docx.status === "working" && (
-              <span data-testid="docx-status" className="text-xs text-slate-500">
+              <span data-testid="docx-status" className="text-xs text-slate-600">
                 {DOCX_STAGE_LABELS[docx.stage ?? "loading"]}
               </span>
             )}
@@ -380,7 +380,7 @@ export default function App() {
 
           {hints.length > 0 && (
             <section aria-label="Suggestions" className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Suggestions</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Suggestions</h2>
               <ul className="mt-1 space-y-1 text-xs text-slate-600">
                 {hints.map((hint) => (
                   <li key={hint.path}>· {hint.message}</li>
@@ -391,7 +391,25 @@ export default function App() {
 
           <DataMenu resume={resume} onReplace={replaceResume} onClear={clearEverything} />
 
-          <p className="px-1 pb-4 text-[0.7rem] leading-relaxed text-slate-500">
+          <section
+            aria-labelledby="privacy-heading"
+            data-testid="privacy-note"
+            className="rounded-lg border border-slate-200 bg-white px-4 py-3"
+          >
+            <h2 id="privacy-heading" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Where your data goes
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              Your resume is kept as a draft in this browser&rsquo;s local storage, on this device only. There is no
+              account and no server copy: nothing you type is uploaded. Clearing this site&rsquo;s data in your browser,
+              or using the clear button above, deletes the draft &mdash; download a JSON backup first if you want a copy
+              that survives. The typesetting engine (about 28 MB) is downloaded from this site and then cached by your
+              browser; that download carries no resume content. Rendering the preview and writing the PDF or DOCX all
+              happen in this tab.
+            </p>
+          </section>
+
+          <p className="px-1 pb-4 text-[0.7rem] leading-relaxed text-slate-600">
             {template.credit.name} — {template.credit.author}. Licensed {template.credit.license}. {template.credit.changes}{" "}
             Fonts:{" "}
             {[...new Set(template.fonts.map((font) => `${font.family} (${font.license})`))].join(", ")}. Licences and
@@ -411,7 +429,7 @@ export default function App() {
 function SaveIndicator({ state }: { state: SaveState }) {
   if (state.status === "saving") {
     return (
-      <span data-testid="save-status" className="text-xs text-slate-500">
+      <span data-testid="save-status" className="text-xs text-slate-600">
         Saving…
       </span>
     );
@@ -424,7 +442,7 @@ function SaveIndicator({ state }: { state: SaveState }) {
     );
   }
   return (
-    <span data-testid="save-status" className="flex items-center gap-1 text-xs text-slate-500">
+    <span data-testid="save-status" className="flex items-center gap-1 text-xs text-slate-600">
       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
       Saved
     </span>

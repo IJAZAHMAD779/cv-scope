@@ -45,7 +45,7 @@ export function CustomSectionEditor({
           <IconButton label={`Move section ${index + 1} down`} onClick={() => onMove(1)}>
             ↓
           </IconButton>
-          <Button variant="danger" onClick={onDelete}>
+          <Button id={`${key}-delete`} variant="danger" onClick={onDelete}>
             Delete section
           </Button>
         </>
@@ -67,7 +67,7 @@ export function CustomSectionEditor({
         error={firstIssue(issues, `${key}.items`)}
         placeholder="Volunteer instructor at a local Python bootcamp…"
       />
-      <p className="text-xs text-slate-400">Custom section id: {customSectionId(`custom:${section.id}`)}</p>
+      <p className="text-xs text-slate-600">Custom section id: {customSectionId(`custom:${section.id}`)}</p>
     </SectionCard>
   );
 }

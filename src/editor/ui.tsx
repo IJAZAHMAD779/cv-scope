@@ -4,10 +4,12 @@
  * Every input is labelled and linked to its error message, so the form is
  * usable with a screen reader and easy to target from tests.
  */
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
+// The focus ring is slate-500, not slate-200: a 2 px ring has to reach 3:1
+// against the field, and the old light ring was nearly invisible (WCAG 1.4.11).
 const inputBase =
-  "w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-sm outline-none transition focus:ring-2 focus:ring-slate-200";
+  "w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-sm outline-none transition focus:ring-2 focus:ring-slate-500";
 
 function inputClasses(error?: string): string {
   return `${inputBase} ${error ? "border-red-400 focus:border-red-500" : "border-slate-300 focus:border-slate-500"}`;
@@ -53,7 +55,7 @@ export function TextField({
         className={inputClasses(error)}
       />
       {hint && !error && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-400">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">
           {hint}
         </p>
       )}
@@ -87,7 +89,7 @@ export function TextAreaField({ id, label, value, onChange, error, hint, placeho
         className={`${inputClasses(error)} resize-y leading-relaxed`}
       />
       {hint && !error && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-400">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">
           {hint}
         </p>
       )}
@@ -138,13 +140,15 @@ interface ButtonProps {
   className?: string;
   /** Stable hook for end-to-end tests. */
   testId?: string;
+  /** Stable hook for focus management (adding and removing list entries). */
+  id?: string;
 }
 
 const variants = {
   primary: "bg-slate-900 text-white hover:bg-slate-700 disabled:bg-slate-400",
   secondary: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
   danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
-  ghost: "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
+  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-800",
 } as const;
 
 export function Button({
@@ -156,15 +160,17 @@ export function Button({
   title,
   className = "",
   testId,
+  id,
 }: ButtonProps) {
   return (
     <button
       type={type}
+      id={id}
       data-testid={testId}
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 disabled:opacity-50 ${variants[variant]} ${className}`}
     >
       {children}
     </button>
@@ -176,21 +182,45 @@ interface IconButtonProps {
   onClick: () => void;
   disabled?: boolean;
   children: ReactNode;
+  /** Stable hook for focus management (adding and removing list entries). */
+  id?: string;
 }
 
-export function IconButton({ label, onClick, disabled, children }: IconButtonProps) {
+export function IconButton({ label, onClick, disabled, children, id }: IconButtonProps) {
   return (
     <button
       type="button"
+      id={id}
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 disabled:hover:bg-transparent"
+      className="rounded p-1 text-slate-600 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-slate-500 disabled:opacity-30 disabled:hover:bg-transparent"
     >
       {children}
     </button>
   );
+}
+
+/**
+ * Moves focus to an element by id after the next render.
+ *
+ * Removing the entry whose button had focus, or adding an entry at the end of a
+ * list, otherwise drops focus onto <body> and a keyboard user has to tab back
+ * from the top of the page. The element is looked up after the render that
+ * actually contains it, so this works for nodes that are only created by the
+ * change being handled.
+ */
+export function useFocusRequest(): (id: string) => void {
+  const [target, setTarget] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!target) return;
+    document.getElementById(target)?.focus();
+    setTarget(null);
+  }, [target]);
+
+  return setTarget;
 }
 
 export function TwoColumns({ children }: { children: ReactNode }) {
@@ -217,7 +247,7 @@ export function SectionCard({
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-          {description && <p className="text-xs text-slate-500">{description}</p>}
+          {description && <p className="text-xs text-slate-600">{description}</p>}
         </div>
         {actions && <div className="flex items-center gap-1">{actions}</div>}
       </header>

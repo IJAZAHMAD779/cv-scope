@@ -2,7 +2,7 @@ import { createSkillGroup, moveItem, removeAt, replaceAt } from "../model/sectio
 import type { Resume } from "../model/resume";
 import { firstIssue, type Issue } from "../model/validate";
 import type { ReactNode } from "react";
-import { Button, IconButton, SectionCard, TextField } from "./ui";
+import { Button, IconButton, SectionCard, TextField, useFocusRequest } from "./ui";
 
 interface Props {
   resume: Resume;
@@ -14,6 +14,21 @@ interface Props {
 /** Skill groups, one row per group with comma separated values. */
 export function SkillsEditor({ resume, issues, onChange, headerActions }: Props) {
   const groups = resume.skills;
+  const requestFocus = useFocusRequest();
+
+  /** Adds a group and puts the cursor in its first field. */
+  const addGroup = () => {
+    onChange({ ...resume, skills: [...groups, createSkillGroup()] });
+    requestFocus(`skills.${groups.length}-label`);
+  };
+
+  /** Deletes a group and keeps focus in the list (or on the add button). */
+  const deleteGroup = (index: number) => {
+    const group = groups[index];
+    onChange({ ...resume, skills: removeAt(groups, index) }, `Deleted skill group “${group?.label || "untitled"}”.`);
+    const next = Math.min(index, groups.length - 2);
+    requestFocus(next >= 0 ? `skills.${next}-delete` : "skills-add");
+  };
 
   return (
     <SectionCard
@@ -22,11 +37,13 @@ export function SkillsEditor({ resume, issues, onChange, headerActions }: Props)
       actions={
         <>
           {headerActions}
-          <Button onClick={() => onChange({ ...resume, skills: [...groups, createSkillGroup()] })}>+ Add group</Button>
+          <Button id="skills-add" onClick={addGroup}>
+            + Add group
+          </Button>
         </>
       }
     >
-      {groups.length === 0 && <p className="text-xs text-slate-500">No skill groups yet.</p>}
+      {groups.length === 0 && <p className="text-xs text-slate-600">No skill groups yet.</p>}
 
       {groups.map((group, index) => {
         const base = `skills.${index}`;
@@ -67,13 +84,9 @@ export function SkillsEditor({ resume, issues, onChange, headerActions }: Props)
                 ↓
               </IconButton>
               <IconButton
+                id={`skills.${index}-delete`}
                 label={`Delete skill group ${index + 1}`}
-                onClick={() =>
-                  onChange(
-                    { ...resume, skills: removeAt(groups, index) },
-                    `Deleted skill group “${group.label || "untitled"}”.`,
-                  )
-                }
+                onClick={() => deleteGroup(index)}
               >
                 🗑
               </IconButton>

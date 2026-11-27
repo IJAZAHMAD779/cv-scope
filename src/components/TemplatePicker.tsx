@@ -24,10 +24,10 @@ export function TemplatePicker({ value, onChange }: Props) {
       className="rounded-lg border border-slate-200 bg-white px-4 py-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="template-picker-heading" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <h2 id="template-picker-heading" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
           PDF template
         </h2>
-        <span className="text-[0.7rem] text-slate-400">Your text stays the same</span>
+        <span className="text-[0.7rem] text-slate-600">Your text stays the same</span>
       </div>
 
       <fieldset className="mt-2">
@@ -44,12 +44,12 @@ export function TemplatePicker({ value, onChange }: Props) {
         </div>
       </fieldset>
 
-      <p className="mt-2 text-[0.7rem] leading-relaxed text-slate-500">
+      <p className="mt-2 text-[0.7rem] leading-relaxed text-slate-600">
         Changes only the PDF. The DOCX download keeps the same simple layout for both templates.
       </p>
 
       {active && (
-        <p data-testid="template-credit" className="mt-1 text-[0.7rem] leading-relaxed text-slate-400">
+        <p data-testid="template-credit" className="mt-1 text-[0.7rem] leading-relaxed text-slate-600">
           {active.credit.name} — {active.credit.author}. Licensed {active.credit.license}.
         </p>
       )}
@@ -85,7 +85,7 @@ function TemplateOption({
       />
       <span className="min-w-0">
         <span className="block font-medium text-slate-900">{template.label}</span>
-        <span className="mt-0.5 block text-slate-500">{template.description}</span>
+        <span className="mt-0.5 block text-slate-600">{template.description}</span>
       </span>
     </label>
   );
