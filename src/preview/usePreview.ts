@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trySerializeResume, type Resume } from "../model/resume";
+import type { Template } from "../templates/registry";
 import { getEngine, resetEngine } from "../typst/browser";
 
 /** How long to wait after the last keystroke before compiling. */
@@ -30,6 +31,9 @@ export interface PreviewState {
 
 interface Internal {
   status: PreviewStatus;
+  /** Template the current `svg` was rendered with, so a switch cannot pass an
+   *  old template's pages off as the new one. */
+  templateId: string;
   svg: string;
   pages: number;
   durationMs?: number;
@@ -39,9 +43,10 @@ interface Internal {
 
 const countPages = (svg: string): number => (svg.match(/class="typst-page"/g) ?? []).length;
 
-export function usePreview(templateSource: string, resume: Resume): PreviewState {
+export function usePreview(template: Template, resume: Resume): PreviewState {
   const [state, setState] = useState<Internal>({
     status: "starting",
+    templateId: template.id,
     svg: "",
     pages: 0,
     progress: null,
@@ -51,6 +56,9 @@ export function usePreview(templateSource: string, resume: Resume): PreviewState
   const generation = useRef(0);
 
   const serialized = useMemo(() => trySerializeResume(resume), [resume]);
+  const templateSource = template.source;
+  /** A string, so re-rendering the parent cannot retrigger the effect. */
+  const fontKey = useMemo(() => template.fonts.map((font) => font.file).join("|"), [template]);
 
   useEffect(() => {
     if (!serialized.ok) {
@@ -61,12 +69,19 @@ export function usePreview(templateSource: string, resume: Resume): PreviewState
 
     generation.current += 1;
     const myGeneration = generation.current;
-    setState((current) => ({ ...current, status: current.svg ? "compiling" : "starting" }));
+    setState((previous) => {
+      // Switching templates: the pages on screen belong to the old layout, so
+      // drop them instead of letting a slow compile show the wrong template.
+      if (previous.templateId !== template.id) {
+        return { status: "starting", templateId: template.id, svg: "", pages: 0, progress: null };
+      }
+      return { ...previous, status: previous.svg ? "compiling" : "starting" };
+    });
 
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const engine = await getEngine((loaded, total) => {
+          const engine = await getEngine(template, (loaded, total) => {
             if (myGeneration !== generation.current) return;
             const progress = total > 0 ? Math.min(loaded / total, 1) : null;
             setState((current) => (current.svg ? current : { ...current, progress }));
@@ -78,6 +93,7 @@ export function usePreview(templateSource: string, resume: Resume): PreviewState
 
           setState({
             status: "ready",
+            templateId: template.id,
             svg: result.svg,
             pages: countPages(result.svg),
             durationMs: result.durationMs,
@@ -95,7 +111,7 @@ export function usePreview(templateSource: string, resume: Resume): PreviewState
     }, DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [serialized, templateSource, attempt]);
+  }, [serialized, template, templateSource, fontKey, attempt]);
 
   const retry = useCallback(() => {
     resetEngine();

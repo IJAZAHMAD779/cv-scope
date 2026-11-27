@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DataMenu } from "./components/DataMenu";
 import { PreviewPane } from "./components/PreviewPane";
+import { TemplatePicker } from "./components/TemplatePicker";
 import { saveBlob, saveText, slugify } from "./components/download";
 import { DOCX_STAGE_LABELS, createDocxBlob, resetDocxLibrary, type DocxStage } from "./docx/export";
 import { Editor } from "./editor/Editor";
 import { Button } from "./editor/ui";
 import { isSampleResume, sampleResume } from "./model/sample";
-import { trySerializeResume, type Resume } from "./model/resume";
+import { trySerializeResume, type Resume, type TemplateId } from "./model/resume";
 import { blankResume } from "./model/sections";
 import { completenessHints, validateResume } from "./model/validate";
 import { usePreview } from "./preview/usePreview";
 import { clearDraft, loadDraft, readStoredDraft, saveDraft } from "./storage/local";
-import { FAANGPATH, getTemplate } from "./templates/registry";
+import { getTemplate } from "./templates/registry";
 import { getEngine } from "./typst/browser";
 
 /** How long to wait after the last edit before writing to localStorage. */
@@ -25,8 +26,6 @@ type Notice = { tone: "error" | "info"; message: string; offerDownload?: boolean
 type DocxState = { status: "idle" | "working" | "error"; stage?: DocxStage; message?: string };
 
 export default function App() {
-  const template = getTemplate(FAANGPATH.id);
-
   // Load once. A stored draft always wins; a broken one is kept aside instead of
   // being overwritten, so the user can still download it.
   const [initial] = useState(() => loadDraft());
@@ -67,12 +66,23 @@ export default function App() {
   const isSample = useMemo(() => isSampleResume(resume), [resume]);
   const showSampleBanner = isSample && !sampleBannerDismissed;
   const hints = useMemo(() => completenessHints(resume), [resume]);
-  const preview = usePreview(template.source, resume);
+  /** Unknown ids fall back to the default, so old data always has a template. */
+  const template = useMemo(() => getTemplate(resume.template), [resume.template]);
+  const preview = usePreview(template, resume);
 
   /** Single entry point for every edit, so undo and autosave cannot drift. */
   function applyChange(next: Resume, undoLabel?: string) {
     if (undoLabel) setUndo({ label: undoLabel, resume });
     setResume(next);
+  }
+
+  /**
+   * Switching the PDF template. Content is untouched — only the saved
+   * preference changes — so there is nothing to undo and nothing to warn about.
+   */
+  function chooseTemplate(id: TemplateId) {
+    if (id === resume.template) return;
+    applyChange({ ...resume, template: id });
   }
 
   // Autosave. A failed write keeps the in-memory draft and warns the user;
@@ -144,7 +154,7 @@ export default function App() {
     setExporting(true);
     setExportError(null);
     try {
-      const engine = await getEngine();
+      const engine = await getEngine(template);
       const pdf = await engine.toPdf(template.source, json);
       const bytes = pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer;
       saveBlob(new Blob([bytes], { type: "application/pdf" }), `${slugify(resume.basics.name, "resume")}.pdf`);
@@ -364,6 +374,8 @@ export default function App() {
             </p>
           )}
 
+          <TemplatePicker value={template.id} onChange={chooseTemplate} />
+
           <Editor resume={resume} issues={issues} onChange={applyChange} />
 
           {hints.length > 0 && (
@@ -381,7 +393,10 @@ export default function App() {
 
           <p className="px-1 pb-4 text-[0.7rem] leading-relaxed text-slate-500">
             {template.credit.name} by {template.credit.author}, licensed {template.credit.license}. {template.credit.changes}{" "}
-            See <code>licenses/FAANGPATH-SIMPLE.md</code>. No ATS can be guaranteed to parse any resume perfectly.
+            Fonts:{" "}
+            {[...new Set(template.fonts.map((font) => `${font.family} (${font.license})`))].join(", ")}. Licences and
+            sources are in <code>licenses/</code> and <code>THIRD_PARTY_NOTICES.md</code>. No ATS can be guaranteed to
+            parse any resume perfectly.
           </p>
         </div>
 

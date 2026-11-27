@@ -7,16 +7,15 @@
  * third-party calls are made.
  */
 import { createEngine, type TypstEngine } from "./engine";
+import type { TemplateFont } from "../templates/registry";
 
-/** New Computer Modern, the Computer Modern design the LaTeX original uses. */
-const FONT_FILES = [
-  "NewCM10-Regular.otf",
-  "NewCM10-Bold.otf",
-  "NewCM10-Italic.otf",
-  "NewCM10-BoldItalic.otf",
-];
-
-let enginePromise: Promise<TypstEngine> | null = null;
+/**
+ * The live engine, together with the fonts it was built with. A Typst engine
+ * keeps its fonts for its whole lifetime, so switching to a template that needs
+ * a different family means building a new engine; the previous one is dropped
+ * so two multi-megabyte compilers are never held at once.
+ */
+let current: { key: string; promise: Promise<TypstEngine> } | null = null;
 
 /** Byte-level progress while the multi-megabyte modules download. */
 export type ProgressHandler = (loadedBytes: number, totalBytes: number) => void;
@@ -61,25 +60,37 @@ async function fetchBytes(url: string, onProgress?: ProgressHandler): Promise<Ui
 }
 
 /**
- * Returns the engine, creating it on first use. Later calls reuse the same
- * instance, so the 28 MB compiler is only fetched once per session.
+ * Returns an engine that can render `template`.
  *
- * A failed start clears the cached promise, so "Retry" really tries again.
+ * The compiler and the template's fonts are fetched on first use and reused
+ * while the same template stays selected. Fonts for the other template are
+ * never requested until it is actually chosen, and nothing comes from a CDN.
+ *
+ * A failed start clears the cache, so "Retry" really tries again.
  */
-export function getEngine(onProgress?: ProgressHandler): Promise<TypstEngine> {
-  enginePromise ??= createEngine({
+export function getEngine(
+  template: { fonts: readonly TemplateFont[] },
+  onProgress?: ProgressHandler,
+): Promise<TypstEngine> {
+  const key = template.fonts.map((font) => font.file).join("|");
+  if (current?.key === key) return current.promise;
+
+  let promise: Promise<TypstEngine>;
+  promise = createEngine({
     compilerWasm: () => fetchBytes(publicUrl("typst/typst_ts_web_compiler_bg.wasm"), onProgress),
     rendererWasm: () => fetchBytes(publicUrl("typst/typst_ts_renderer_bg.wasm"), onProgress),
     fonts: () =>
-      Promise.all(FONT_FILES.map((file) => fetchBytes(publicUrl(`fonts/${file}`), onProgress))),
+      Promise.all(template.fonts.map((font) => fetchBytes(publicUrl(`fonts/${font.file}`), onProgress))),
   }).catch((error: unknown) => {
-    enginePromise = null;
+    if (current?.promise === promise) current = null;
     throw error;
   });
-  return enginePromise;
+
+  current = { key, promise };
+  return promise;
 }
 
-/** Drops the cached engine so the next call downloads it again. */
+/** Drops the cached engine so the next call builds (and downloads) it again. */
 export function resetEngine(): void {
-  enginePromise = null;
+  current = null;
 }

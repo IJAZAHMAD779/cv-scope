@@ -306,6 +306,143 @@ describe("editor", () => {
 });
 
 
+describe("PDF template switching", () => {
+  const picker = () => screen.getByTestId("template-picker");
+  const engineeringRadio = () => screen.getByTestId("template-engineeringresumes") as HTMLInputElement;
+  const faangpathRadio = () => screen.getByTestId("template-faangpath") as HTMLInputElement;
+
+  it("offers both templates and starts on FAANGPath", async () => {
+    render(<App />);
+    expect(faangpathRadio().checked).toBe(true);
+    expect(engineeringRadio().checked).toBe(false);
+    expect(picker().textContent).toContain("FAANGPath Simple");
+    expect(picker().textContent).toContain("RenderCV Engineering Resumes");
+    // The picker is a real radio group, reachable by keyboard.
+    const group = screen.getByRole("group", { name: "PDF template" });
+    expect(within(group).getAllByRole("radio")).toHaveLength(2);
+    // The DOCX caveat is stated where the choice is made.
+    expect(picker().textContent).toMatch(/DOCX.*same/i);
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+  });
+
+  it("switches the preview without changing a single field", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+
+    const before = nameInput().value;
+
+    await user.click(engineeringRadio());
+
+    expect(engineeringRadio().checked).toBe(true);
+    // Not one character of the resume changed.
+    expect(nameInput().value).toBe(before);
+    // Content is untouched, so it is still labelled as the sample data.
+    expect(screen.getByTestId("sample-badge")).toBeTruthy();
+    // The credit line and the footer follow the selection.
+    expect(screen.getByTestId("template-credit").textContent).toContain("RenderCV");
+  });
+
+  it("saves the choice and reopens with it", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+
+    await user.click(engineeringRadio());
+
+    await waitFor(() => {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      expect(stored).toBeTruthy();
+      const decoded = decodeResume(stored!);
+      expect(decoded.ok && decoded.resume.template).toBe("engineeringresumes");
+    });
+
+    cleanup();
+    render(<App />);
+    expect(engineeringRadio().checked).toBe(true);
+    expect(nameInput().value).toBe("Alex Rivera");
+  });
+
+  it("opens a draft written before templates existed in FAANGPath", async () => {
+    const { template: _template, ...older } = JSON.parse(JSON.stringify(sampleForTest)) as Record<string, unknown>;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ app: "resume-generator", format: 1, savedAt: new Date().toISOString(), resume: older }));
+
+    render(<App />);
+    expect(faangpathRadio().checked).toBe(true);
+    expect(nameInput().value).toBe("Alex Rivera");
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+  });
+
+  it("restores an old backup into FAANGPath and a new one into its template", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    const older = JSON.stringify({
+      app: "resume-generator",
+      format: 1,
+      savedAt: new Date().toISOString(),
+      resume: { ...JSON.parse(JSON.stringify(sampleForTest)), basics: { ...sampleForTest.basics, name: "Older Backup" } },
+    });
+    fireEvent.change(input, { target: { files: [new File([older], "old.json", { type: "application/json" })] } });
+    await user.click(within(await screen.findByRole("group", { name: "Confirm restore" })).getByText("Replace resume"));
+    await waitFor(() => expect(nameInput().value).toBe("Older Backup"));
+    expect(faangpathRadio().checked).toBe(true);
+
+    const newer = JSON.stringify({
+      app: "resume-generator",
+      format: 1,
+      savedAt: new Date().toISOString(),
+      resume: {
+        ...JSON.parse(JSON.stringify(sampleForTest)),
+        template: "engineeringresumes",
+        basics: { ...sampleForTest.basics, name: "Newer Backup" },
+      },
+    });
+    fireEvent.change(input, { target: { files: [new File([newer], "new.json", { type: "application/json" })] } });
+    await user.click(within(await screen.findByRole("group", { name: "Confirm restore" })).getByText("Replace resume"));
+    await waitFor(() => expect(nameInput().value).toBe("Newer Backup"));
+    expect(engineeringRadio().checked).toBe(true);
+  });
+
+  it("never shows the previous template's slow render after a switch", async () => {
+    const user = userEvent.setup();
+    const original = toSvg.getMockImplementation()!;
+    /** The fake engine labels its output with the template it was asked to use. */
+    let engineeringDelayMs = 0;
+    toSvg.mockImplementation(async (source: string, json: string) => {
+      const name = (JSON.parse(json) as { basics: { name: string } }).basics.name;
+      const label = source.includes('font: "XCharter"') ? "engineeringresumes" : "faangpath";
+      const delay = label === "engineeringresumes" ? engineeringDelayMs : 700;
+      if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+      return { svg: `<svg data-testid="typst-svg" data-template="${label}"><text>${name}</text></svg>`, durationMs: 1 };
+    });
+
+    try {
+      render(<App />);
+      await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+      // The FAANGPath render below is deliberately slow; keep its result from
+      // being visible while the new template compiles.
+      engineeringDelayMs = 0;
+      await user.click(engineeringRadio());
+
+      // Switching clears the old template's pages immediately.
+      expect(screen.queryByTestId("typst-svg")).toBeNull();
+
+      await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+      expect(screen.getByTestId("typst-svg").getAttribute("data-template")).toBe("engineeringresumes");
+
+      // Let any in-flight FAANGPath compile land; it must not take over.
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      expect(screen.getByTestId("typst-svg").getAttribute("data-template")).toBe("engineeringresumes");
+      expect(screen.getByTestId("typst-svg").textContent).toContain("Alex Rivera");
+    } finally {
+      toSvg.mockImplementation(original);
+    }
+  });
+});
+
+
 describe("DOCX export", () => {
   /** Captures the blobs the app hands to the browser, and stops navigation. */
   function captureDownloads(): Blob[] {
@@ -405,7 +542,6 @@ describe("DOCX export", () => {
 /** Kept outside the test so the backup fixture is easy to read. */
 const sampleForTest = {
   version: 1 as const,
-  template: "faangpath" as const,
   basics: { name: "Alex Rivera", headline: "", email: "", phone: "", location: "", links: [] },
   summary: "",
   education: [],

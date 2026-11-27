@@ -3,6 +3,7 @@ dist/
 coverage/
 
 # Local experiments and QA renders (not part of the app)
+.arena/
 probe*.mjs
 .preview-*.png
 *.local

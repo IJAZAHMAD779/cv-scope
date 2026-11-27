@@ -285,3 +285,120 @@ test.describe("resume editor", () => {
     await expect(page.getByLabel("Full name")).toHaveValue("Untouched Person");
   });
 });
+
+/**
+ * Template switching, with the real compiler and real fonts in a browser.
+ *
+ * These specs cover the things a unit test cannot: that the second template's
+ * fonts are fetched from our own server and only when that template is chosen,
+ * that the browser survives a switch plus a reload with the data intact, and
+ * that the downloaded PDF really is set in that template's font.
+ */
+test.describe("PDF templates", () => {
+  /** Every font file the page has asked for, in order. */
+  function watchFontRequests(page: Page): string[] {
+    const requested: string[] = [];
+    page.on("request", (request) => {
+      const url = request.url();
+      if (url.includes("/fonts/")) requested.push(url);
+    });
+    return requested;
+  }
+
+  async function pdfFromDownload(page: Page): Promise<Buffer> {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PDF" }).click();
+    const download = await downloadPromise;
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(chunk as Buffer);
+    return Buffer.concat(chunks);
+  }
+
+  test("switches template, keeps every field and remembers the choice", async ({ page }) => {
+    const fonts = watchFontRequests(page);
+    await page.goto("/");
+    await waitForPreview(page);
+    await waitForPreviewText(page, "ALEX RIVERA");
+
+    // FAANGPath is the default, and the other template's fonts are not fetched.
+    await expect(page.getByTestId("template-faangpath")).toBeChecked();
+    expect(fonts.some((url) => url.includes("xcharter"))).toBe(false);
+    expect(fonts.some((url) => url.includes("NewCM10"))).toBe(true);
+
+    await page.getByLabel("Full name").fill("Grace Hopper");
+    await waitForPreviewText(page, "GRACE HOPPER");
+
+    await page.getByTestId("template-engineeringresumes").check();
+    await waitForPreview(page);
+    // The new template prints the name as typed rather than in small caps.
+    await waitForPreviewText(page, "Grace Hopper");
+    await expect(page.getByTestId("template-engineeringresumes")).toBeChecked();
+
+    // The data is untouched, and the choice is saved with it.
+    await expect(page.getByLabel("Full name")).toHaveValue("Grace Hopper");
+    await waitForStoredDraft(page, '"template": "engineeringresumes"');
+    // XCharter is now on the wire, from this origin only.
+    await expect
+      .poll(() => fonts.filter((url) => url.includes("xcharter")).length, { timeout: 20_000 })
+      .toBeGreaterThan(0);
+
+    await page.reload();
+    await waitForPreview(page);
+    await expect(page.getByTestId("template-engineeringresumes")).toBeChecked();
+    await expect(page.getByLabel("Full name")).toHaveValue("Grace Hopper");
+    await waitForPreviewText(page, "Grace Hopper");
+  });
+
+  test("downloads a PDF set in the chosen template's font", async ({ page }) => {
+    await page.goto("/");
+    await waitForPreview(page);
+    await waitForPreviewText(page, "ALEX RIVERA");
+
+    const faangpathPdf = await pdfFromDownload(page);
+    expect(faangpathPdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(faangpathPdf.includes(Buffer.from("NewCM10"))).toBe(true);
+
+    await page.getByTestId("template-engineeringresumes").check();
+    await waitForPreviewText(page, "Alex Rivera");
+
+    const engineeringPdf = await pdfFromDownload(page);
+    expect(engineeringPdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(engineeringPdf.includes(Buffer.from("XCharter"))).toBe(true);
+    expect(engineeringPdf.includes(Buffer.from("NewCM10"))).toBe(false);
+  });
+
+  test("opens a backup saved before templates existed in FAANGPath", async ({ page }) => {
+    await page.goto("/");
+    await waitForPreview(page);
+
+    // A backup from the previous version: no "template" key at all.
+    const older = {
+      app: "resume-generator",
+      format: 1,
+      savedAt: new Date().toISOString(),
+      resume: {
+        version: 1,
+        basics: { name: "Older Backup", headline: "", email: "", phone: "", location: "", links: [] },
+        summary: "",
+        education: [],
+        skills: [],
+        experience: [],
+        projects: [],
+        customSections: [],
+        sectionOrder: ["summary", "education", "skills", "experience", "projects"],
+      },
+    };
+
+    await page.setInputFiles('input[type="file"]', {
+      name: "old-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(older)),
+    });
+    await page.getByRole("button", { name: "Replace resume" }).click();
+
+    await expect(page.getByLabel("Full name")).toHaveValue("Older Backup");
+    await expect(page.getByTestId("template-faangpath")).toBeChecked();
+    await waitForPreview(page);
+  });
+});
