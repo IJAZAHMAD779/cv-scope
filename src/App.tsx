@@ -1,132 +1,278 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DataMenu } from "./components/DataMenu";
+import { PreviewPane } from "./components/PreviewPane";
+import { saveBlob, saveText, slugify } from "./components/download";
+import { Editor } from "./editor/Editor";
+import { Button } from "./editor/ui";
 import { sampleResume } from "./model/sample";
-import { serializeResume } from "./model/resume";
-import { getTemplate, FAANGPATH } from "./templates/registry";
+import { trySerializeResume, type Resume } from "./model/resume";
+import { blankResume } from "./model/sections";
+import { completenessHints, validateResume } from "./model/validate";
+import { usePreview } from "./preview/usePreview";
+import { clearDraft, loadDraft, readStoredDraft, saveDraft } from "./storage/local";
+import { FAANGPATH, getTemplate } from "./templates/registry";
 import { getEngine } from "./typst/browser";
 
-type Status =
-  | { state: "loading" }
-  | { state: "ready"; durationMs: number }
-  | { state: "error"; message: string };
+/** How long to wait after the last edit before writing to localStorage. */
+const SAVE_DELAY_MS = 300;
 
-/** Triggers a browser download without touching the network. */
-function saveBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
+type SaveState = { status: "saved" | "saving" | "error"; message?: string };
 
-function fileNameFor(name: string): string {
-  const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return `${slug || "resume"}.pdf`;
-}
+type Notice = { tone: "error" | "info"; message: string; offerDownload?: boolean } | null;
 
 export default function App() {
   const template = getTemplate(FAANGPATH.id);
-  const [svg, setSvg] = useState<string>("");
-  const [status, setStatus] = useState<Status>({ state: "loading" });
-  const [isExporting, setIsExporting] = useState(false);
-  const resumeJson = serializeResume(sampleResume);
 
-  const render = useCallback(async () => {
-    setStatus({ state: "loading" });
-    try {
-      const engine = await getEngine();
-      const result = await engine.toSvg(template.source, resumeJson);
-      setSvg(result.svg);
-      setStatus({ state: "ready", durationMs: result.durationMs });
-    } catch (error) {
-      setStatus({ state: "error", message: error instanceof Error ? error.message : String(error) });
+  // Load once. A stored draft always wins; a broken one is kept aside instead of
+  // being overwritten, so the user can still download it.
+  const [initial] = useState(() => loadDraft());
+  const [resume, setResume] = useState<Resume>(() => {
+    if (initial.status === "loaded") return initial.decoded.resume;
+    if (initial.status === "empty") return sampleResume;
+    return blankResume();
+  });
+
+  const [notice, setNotice] = useState<Notice>(() => {
+    if (initial.status === "unreadable") {
+      return { tone: "error", message: `Your saved draft could not be read: ${initial.message}`, offerDownload: true };
     }
-  }, [template.source, resumeJson]);
+    if (initial.status === "loaded" && initial.decoded.truncated) {
+      return { tone: "info", message: "Your saved draft was very large, so only the first 200 entries were opened." };
+    }
+    if (initial.status === "loaded" && initial.decoded.repaired) {
+      return { tone: "info", message: "Some saved values need attention — the messages are shown under the fields." };
+    }
+    return null;
+  });
 
+  const [saveState, setSaveState] = useState<SaveState>({ status: "saved" });
+  const [undo, setUndo] = useState<{ label: string; resume: Resume } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [view, setView] = useState<"edit" | "preview">("edit");
+  /** Set right after "clear all data" so the blank resume is not written back. */
+  const skipNextSave = useRef(false);
+
+  const issues = useMemo(() => validateResume(resume), [resume]);
+  const hints = useMemo(() => completenessHints(resume), [resume]);
+  const preview = usePreview(template.source, resume);
+
+  /** Single entry point for every edit, so undo and autosave cannot drift. */
+  function applyChange(next: Resume, undoLabel?: string) {
+    if (undoLabel) setUndo({ label: undoLabel, resume });
+    setResume(next);
+  }
+
+  // Autosave. A failed write keeps the in-memory draft and warns the user;
+  // nothing is ever validated away before saving.
   useEffect(() => {
-    void render();
-  }, [render]);
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      setSaveState({ status: "saved" });
+      return;
+    }
+    setSaveState({ status: "saving" });
+    const timer = setTimeout(() => {
+      const result = saveDraft(resume);
+      setSaveState(result.ok ? { status: "saved" } : { status: "error", message: result.message });
+    }, SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [resume]);
 
-  async function exportPdf() {
-    setIsExporting(true);
+  // Warn before leaving with unsaved changes.
+  useEffect(() => {
+    if (saveState.status !== "error") return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saveState.status]);
+
+  // The undo offer expires on its own.
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 8_000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  async function downloadPdf() {
+    const serialized = trySerializeResume(resume);
+    if (!serialized.ok) {
+      setExportError(`Fix this first: ${serialized.message}`);
+      return;
+    }
+    setExporting(true);
+    setExportError(null);
     try {
       const engine = await getEngine();
-      const pdf = await engine.toPdf(template.source, resumeJson);
+      const pdf = await engine.toPdf(template.source, serialized.json);
       const bytes = pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer;
-      saveBlob(new Blob([bytes], { type: "application/pdf" }), fileNameFor(sampleResume.basics.name));
+      saveBlob(new Blob([bytes], { type: "application/pdf" }), `${slugify(resume.basics.name, "resume")}.pdf`);
     } catch (error) {
-      setStatus({ state: "error", message: error instanceof Error ? error.message : String(error) });
+      setExportError(`The PDF could not be created: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
-      setIsExporting(false);
+      setExporting(false);
     }
   }
 
+  function replaceResume(next: Resume) {
+    applyChange(next);
+    setNotice({ tone: "info", message: "Backup restored." });
+  }
+
+  function clearEverything() {
+    const result = clearDraft();
+    skipNextSave.current = true;
+    setUndo(null);
+    setResume(blankResume());
+    setNotice(
+      result.ok
+        ? { tone: "info", message: "Saved draft deleted. You are starting from a blank resume." }
+        : { tone: "error", message: `The draft was cleared from this page, but not from storage: ${result.message}` },
+    );
+  }
+
+  function downloadStoredDraft() {
+    saveText(readStoredDraft() ?? "", "stored-resume-data.json");
+  }
+
+  const editorHidden = view !== "edit";
+  const previewHidden = view !== "preview";
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <h1 className="text-lg font-semibold">Resume Generator</h1>
-            <p className="text-sm text-slate-500">
-              Phase 1 preview — sample data, live Typst rendering, PDF export.
+            <h1 className="text-base font-semibold">Resume Generator</h1>
+            <p className="text-xs text-slate-500">
+              {template.label} · everything stays in this browser
             </p>
           </div>
-          <button
-            type="button"
-            onClick={exportPdf}
-            disabled={isExporting || status.state === "error"}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isExporting ? "Preparing PDF…" : "Download PDF"}
-          </button>
+
+          <div className="flex items-center gap-3">
+            <SaveIndicator state={saveState} />
+            <Button variant="primary" onClick={downloadPdf} disabled={exporting} className="!px-4 !py-2 !text-sm">
+              {exporting ? "Preparing PDF…" : "Download PDF"}
+            </Button>
+          </div>
+        </div>
+
+        <div className="mx-auto flex max-w-[1600px] gap-1 px-4 pb-2 lg:hidden">
+          {(["edit", "preview"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setView(tab)}
+              aria-pressed={view === tab}
+              className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium ${
+                view === tab ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {tab === "edit" ? "Editor" : "Preview"}
+            </button>
+          ))}
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-6 py-6 lg:grid-cols-[18rem_1fr]">
-        <aside className="space-y-4">
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-slate-500">Template</h2>
-            <p className="mt-1 font-medium">{template.label}</p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">
-              {template.credit.name} by {template.credit.author}, licensed{" "}
-              <a
-                className="text-blue-700 underline"
-                href={template.credit.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {template.credit.license}
-              </a>
-              . {template.credit.changes} Full details in{" "}
-              <code className="text-[0.7rem]">licenses/FAANGPATH-SIMPLE.md</code>.
+      <main className="mx-auto grid max-w-[1600px] gap-6 px-4 py-4 lg:grid-cols-2">
+        <div className={`space-y-4 ${editorHidden ? "hidden lg:block" : ""}`}>
+          {exportError && (
+            <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {exportError}
             </p>
-          </section>
+          )}
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
-            <h2 className="text-sm font-semibold text-slate-500">Render status</h2>
-            {status.state === "loading" && <p className="mt-1 text-slate-500">Compiling…</p>}
-            {status.state === "ready" && (
-              <p className="mt-1 text-slate-700">
-                Rendered in {status.durationMs} ms. Pages are drawn by Typst in your browser; the PDF
-                keeps real, selectable text.
-              </p>
-            )}
-            {status.state === "error" && (
-              <p className="mt-1 whitespace-pre-wrap text-red-700" role="alert">
-                {status.message}
-              </p>
-            )}
-          </section>
-        </aside>
+          {notice && (
+            <div
+              role={notice.tone === "error" ? "alert" : "status"}
+              className={`flex flex-wrap items-start justify-between gap-2 rounded-md border px-3 py-2 text-xs ${
+                notice.tone === "error"
+                  ? "border-red-200 bg-red-50 text-red-800"
+                  : "border-sky-200 bg-sky-50 text-sky-900"
+              }`}
+            >
+              <p className="max-w-prose">{notice.message}</p>
+              <div className="flex gap-2">
+                {notice.offerDownload && (
+                  <Button onClick={downloadStoredDraft}>Download saved data</Button>
+                )}
+                <Button variant="ghost" onClick={() => setNotice(null)}>
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+          )}
 
-        <section
-          className="resume-preview overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-          aria-label="Resume preview"
-          aria-busy={status.state === "loading"}
-          // The SVG is produced locally by Typst from JSON data, never from HTML.
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
+          {undo && (
+            <div role="status" className="flex items-center justify-between gap-2 rounded-md bg-slate-900 px-3 py-2 text-xs text-white">
+              <span>{undo.label}</span>
+              <button
+                type="button"
+                className="rounded border border-white/30 px-2 py-0.5 font-medium hover:bg-white/10"
+                onClick={() => {
+                  setResume(undo.resume);
+                  setUndo(null);
+                }}
+              >
+                Undo
+              </button>
+            </div>
+          )}
+
+          {issues.length > 0 && (
+            <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {issues.length} {issues.length === 1 ? "field needs" : "fields need"} attention before export. Your
+              work is still saved.
+            </p>
+          )}
+
+          <Editor resume={resume} issues={issues} onChange={applyChange} />
+
+          {hints.length > 0 && (
+            <section aria-label="Suggestions" className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Suggestions</h2>
+              <ul className="mt-1 space-y-1 text-xs text-slate-600">
+                {hints.map((hint) => (
+                  <li key={hint.path}>· {hint.message}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <DataMenu resume={resume} onReplace={replaceResume} onClear={clearEverything} />
+
+          <p className="px-1 pb-4 text-[0.7rem] leading-relaxed text-slate-500">
+            {template.credit.name} by {template.credit.author}, licensed {template.credit.license}. {template.credit.changes}{" "}
+            See <code>licenses/FAANGPATH-SIMPLE.md</code>. No ATS can be guaranteed to parse any resume perfectly.
+          </p>
+        </div>
+
+        <div className={`${previewHidden ? "hidden lg:block" : ""} lg:sticky lg:top-24 lg:h-[calc(100vh-7rem)]`}>
+          <PreviewPane preview={preview} />
+        </div>
       </main>
     </div>
+  );
+}
+
+function SaveIndicator({ state }: { state: SaveState }) {
+  if (state.status === "saving") {
+    return <span className="text-xs text-slate-500">Saving…</span>;
+  }
+  if (state.status === "error") {
+    return (
+      <span role="alert" className="max-w-56 text-xs text-red-700">
+        Not saved: {state.message}
+      </span>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1 text-xs text-slate-500">
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      Saved
+    </span>
   );
 }

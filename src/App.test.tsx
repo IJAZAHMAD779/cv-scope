@@ -1,0 +1,255 @@
+// @vitest-environment jsdom
+/**
+ * Integration tests for the editor shell.
+ *
+ * The Typst engine is stubbed here — the real one is exercised in
+ * engine.test.ts — so these tests focus on the wiring: typing, debounced
+ * compilation, autosave, validation and the destructive actions.
+ */
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+import { STORAGE_KEY } from "./storage/local";
+import { decodeResume } from "./model/draft";
+
+/** Fake engine: echoes the resume name into the "SVG" so we can see updates. */
+const toSvg = vi.fn(async (_source: string, json: string) => {
+  const resume = JSON.parse(json) as { basics: { name: string; email: string } };
+  return {
+    svg: `<svg class="typst-doc" data-testid="typst-svg"><text>${resume.basics.name}</text></svg>`,
+    durationMs: 1,
+  };
+});
+const toPdf = vi.fn(async () => new Uint8Array([37, 80, 68, 70]));
+
+vi.mock("./typst/browser", () => ({
+  getEngine: vi.fn(async () => ({ toSvg, toPdf })),
+  resetEngine: vi.fn(),
+}));
+
+beforeEach(() => {
+  localStorage.clear();
+  toSvg.mockClear();
+  toPdf.mockClear();
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+const nameInput = () => screen.getByLabelText("Full name") as HTMLInputElement;
+
+describe("editor", () => {
+  it("starts from the sample resume and renders a preview", async () => {
+    render(<App />);
+    expect(nameInput().value).toBe("Alex Rivera");
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+  });
+
+  it("saves automatically while typing", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const input = nameInput();
+    await user.clear(input);
+    await user.type(input, "Grace Hopper");
+
+    await waitFor(
+      () => {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        expect(stored).toBeTruthy();
+        const decoded = decodeResume(stored!);
+        expect(decoded.ok && decoded.resume.basics.name).toBe("Grace Hopper");
+      },
+      { timeout: 3_000 },
+    );
+    expect(screen.getByText("Saved")).toBeTruthy();
+  });
+
+  it("adds an experience entry and shows it in the preview", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+
+    const before = screen.getAllByLabelText("Role").length;
+    await user.click(screen.getAllByText("+ Add experience")[0]!);
+    expect(screen.getAllByLabelText("Role")).toHaveLength(before + 1);
+
+    const roles = screen.getAllByLabelText("Role");
+    await user.type(roles.at(-1)!, "Staff Engineer");
+    await waitFor(
+      () => {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        const decoded = decodeResume(stored ?? "");
+        expect(decoded.ok && decoded.resume.experience.at(-1)?.title).toBe("Staff Engineer");
+      },
+      { timeout: 3_000 },
+    );
+  });
+
+  it("keeps the last good preview and explains an invalid link", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+
+    const urlInput = screen.getAllByLabelText("URL")[0]!;
+    await user.clear(urlInput);
+    await user.type(urlInput, "javascript:alert(1)");
+
+    await waitFor(() => expect(screen.getByText(/Preview paused/)).toBeTruthy(), { timeout: 3_000 });
+    // The last good render is still on screen.
+    expect(screen.getByTestId("typst-svg")).toBeTruthy();
+    const alerts = screen.getAllByRole("alert").map((node) => node.textContent ?? "");
+    expect(alerts.some((text) => /http, https and mailto/.test(text))).toBe(true);
+
+    // And the draft is still saved, so nothing is lost.
+    await waitFor(
+      () => {
+        const decoded = decodeResume(localStorage.getItem(STORAGE_KEY) ?? "");
+        expect(decoded.ok && decoded.resume.basics.links[0]?.url).toBe("javascript:alert(1)");
+      },
+      { timeout: 3_000 },
+    );
+  });
+
+  it("moves a section and reorders the resume", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+
+    await user.click(screen.getAllByLabelText("Move section Experience up")[0]!);
+
+    await waitFor(
+      () => {
+        const decoded = decodeResume(localStorage.getItem(STORAGE_KEY) ?? "");
+        const order = decoded.ok ? decoded.resume.sectionOrder : [];
+        expect(order.indexOf("experience")).toBeLessThan(order.indexOf("skills"));
+      },
+      { timeout: 3_000 },
+    );
+  });
+
+  it("adds and deletes a custom section", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByText("+ Add custom section"));
+    const heading = screen.getByText(/Custom section: New section/);
+    const card = heading.closest("section") as HTMLElement;
+    expect(card).toBeTruthy();
+
+    await user.click(within(card).getByText("Delete section"));
+    expect(screen.queryByText(/Custom section: New section/)).toBeNull();
+    // Deletions offer an undo.
+    expect(screen.getByText(/Deleted the “New section” section/)).toBeTruthy();
+    await user.click(screen.getByText("Undo"));
+    expect(screen.getByText(/Custom section: New section/)).toBeTruthy();
+  });
+
+  it("never lets an older compile replace a newer one", async () => {
+    const user = userEvent.setup();
+    const original = toSvg.getMockImplementation()!;
+    toSvg.mockImplementation(async (_source: string, json: string) => {
+      const name = (JSON.parse(json) as { basics: { name: string } }).basics.name;
+      // "Slow" takes far longer than the newer render that follows it.
+      await new Promise((resolve) => setTimeout(resolve, name.includes("Slow") ? 600 : 10));
+      return { svg: `<svg data-testid="typst-svg"><text>${name}</text></svg>`, durationMs: 1 };
+    });
+
+    try {
+      render(<App />);
+      await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
+
+      const input = nameInput();
+      await user.clear(input);
+      await user.type(input, "Slow");
+      // Let the debounce fire so the slow compile is already running.
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      await user.clear(input);
+      await user.type(input, "Fast");
+
+      await waitFor(() => expect(screen.getByTestId("typst-svg").textContent).toContain("Fast"), {
+        timeout: 3_000,
+      });
+
+      // Give the stale compile plenty of time to land; it must be ignored.
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      expect(screen.getByTestId("typst-svg").textContent).toContain("Fast");
+    } finally {
+      toSvg.mockImplementation(original);
+    }
+  });
+
+  it("requires confirmation before clearing data", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByText("Clear all data"));
+    expect(nameInput().value).toBe("Alex Rivera");
+
+    const confirm = screen.getByRole("group", { name: "Confirm clear" });
+    await user.click(within(confirm).getByText("Cancel"));
+    expect(nameInput().value).toBe("Alex Rivera");
+
+    await user.click(screen.getByText("Clear all data"));
+    const confirmAgain = screen.getByRole("group", { name: "Confirm clear" });
+    await user.click(within(confirmAgain).getByText("Delete everything"));
+
+    expect(nameInput().value).toBe("");
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("restores a backup only after confirming", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    const backup = JSON.stringify({
+      app: "resume-generator",
+      format: 1,
+      savedAt: new Date().toISOString(),
+      resume: { ...JSON.parse(JSON.stringify(sampleForTest)), basics: { ...sampleForTest.basics, name: "Restored Person" } },
+    });
+
+    const file = new File([backup], "backup.json", { type: "application/json" });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+
+    const confirm = await screen.findByRole("group", { name: "Confirm restore" });
+    expect(nameInput().value).toBe("Alex Rivera");
+
+    await user.click(within(confirm).getByText("Replace resume"));
+    await waitFor(() => expect(nameInput().value).toBe("Restored Person"));
+  });
+
+  it("ignores a backup file that is not a resume", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    const file = new File(['{"hello":"world"}'], "notes.json", { type: "application/json" });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("alert").some((node) => /does not contain resume data/.test(node.textContent ?? "")),
+      ).toBe(true),
+    );
+    expect(nameInput().value).toBe("Alex Rivera");
+    expect(screen.queryByRole("group", { name: "Confirm restore" })).toBeNull();
+  });
+});
+
+/** Kept outside the test so the backup fixture is easy to read. */
+const sampleForTest = {
+  version: 1 as const,
+  basics: { name: "Alex Rivera", headline: "", email: "", phone: "", location: "", links: [] },
+  summary: "",
+  education: [],
+  skills: [],
+  experience: [],
+  projects: [],
+  customSections: [],
+  sectionOrder: ["summary", "education", "skills", "experience", "projects"],
+};

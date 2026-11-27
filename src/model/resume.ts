@@ -181,3 +181,14 @@ export function createEmptyResume(): Resume {
 export function createId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
+
+/** Strict serialisation for the Typst boundary, with a readable failure. */
+export function trySerializeResume(
+  resume: Resume,
+): { ok: true; json: string } | { ok: false; message: string } {
+  try {
+    return { ok: true, json: serializeResume(resume) };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+  }
+}
