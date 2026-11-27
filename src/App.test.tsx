@@ -44,6 +44,10 @@ describe("editor", () => {
   it("starts from the sample resume and renders a preview", async () => {
     render(<App />);
     expect(nameInput().value).toBe("Alex Rivera");
+    // Hooks the Playwright specs rely on, so they cannot go missing silently.
+    expect(screen.getByTestId("save-status")).toBeTruthy();
+    expect(screen.getByTestId("preview-status")).toBeTruthy();
+    expect(screen.getByTestId("sample-badge")).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId("typst-svg")).toBeTruthy(), { timeout: 3_000 });
   });
 
@@ -51,16 +55,24 @@ describe("editor", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    expect(screen.getByText("Sample data")).toBeTruthy();
-    expect(screen.getByText(/This is sample data/)).toBeTruthy();
+    expect(screen.getByTestId("sample-badge")).toBeTruthy();
+    expect(screen.getByTestId("sample-banner")).toBeTruthy();
 
     await user.click(screen.getByText("Start blank"));
 
     expect(nameInput().value).toBe("");
-    expect(screen.queryByText("Sample data")).toBeNull();
-    expect(screen.queryByText(/This is sample data/)).toBeNull();
-    // Nothing of the sample was written back to storage.
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(screen.queryByTestId("sample-badge")).toBeNull();
+    expect(screen.queryByTestId("sample-banner")).toBeNull();
+
+    // The blank resume is saved, so a reload stays blank instead of restoring
+    // the sample.
+    await waitFor(
+      () => {
+        const decoded = decodeResume(localStorage.getItem(STORAGE_KEY) ?? "");
+        expect(decoded.ok && decoded.resume.basics.name).toBe("");
+      },
+      { timeout: 3_000 },
+    );
   });
 
   it("stops calling it sample data once a field changes", async () => {
@@ -68,8 +80,8 @@ describe("editor", () => {
     render(<App />);
 
     await user.type(nameInput(), "!");
-    expect(screen.queryByText(/This is sample data/)).toBeNull();
-    expect(screen.queryByText("Sample data")).toBeNull();
+    expect(screen.queryByTestId("sample-banner")).toBeNull();
+    expect(screen.queryByTestId("sample-badge")).toBeNull();
   });
 
   it("can hide the sample notice without changing anything", async () => {
@@ -77,9 +89,9 @@ describe("editor", () => {
     render(<App />);
 
     await user.click(screen.getByText("Keep the sample"));
-    expect(screen.queryByText(/This is sample data/)).toBeNull();
+    expect(screen.queryByTestId("sample-banner")).toBeNull();
     // The resume is untouched, so the badge stays.
-    expect(screen.getByText("Sample data")).toBeTruthy();
+    expect(screen.getByTestId("sample-badge")).toBeTruthy();
     expect(nameInput().value).toBe("Alex Rivera");
   });
 

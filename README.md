@@ -94,7 +94,8 @@ Requires Node 20 or newer.
 - **Sample data is labelled.** A first visit opens the fictional sample resume
   with a “Sample data” badge and a note in the editor, plus a one-click
   **Start blank** that discards the sample (no confirmation needed, because
-  nothing of the user's is lost). Editing any field removes the label.
+  nothing of the user's is lost) and saves the blank resume, so a reload stays
+  blank. Editing any field removes the label.
 - **Every keystroke is kept.** The draft is stored as typed, so an unfinished
   link or a half-written sentence is never rejected, dropped or rewritten. Strict
   validation only runs when rendering or exporting.
@@ -158,10 +159,13 @@ will take a few seconds.
 
 ### Not yet tested
 
-- **The Playwright suite has not been run.** The eight specs in
-  `tests/e2e/` are written and collected (`npx playwright test --list`), but this
-  development sandbox blocks the browser download, so they have not executed
-  anywhere yet. CI runs them on every push.
+- **The Playwright suite is not verified yet.** The eight specs run in CI on
+  every push, but this development sandbox blocks the browser download, so they
+  cannot be run here. The first CI run failed in that job on ambiguous locators
+  (`getByText("Saved")` matches every ancestor); the specs now use scoped
+  `data-testid` hooks and fail with a readable message if the preview never
+  renders. Treat the browser flow as unverified until a CI run for the current
+  commit is green.
 - Behaviour in Safari and Firefox. Only Chromium is configured.
 - Real ATS parsers. The tests show that the PDF carries selectable text,
   correct reading order and link annotations, which is what such systems need,

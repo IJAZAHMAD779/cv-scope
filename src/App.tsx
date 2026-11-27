@@ -138,10 +138,13 @@ export default function App() {
     );
   }
 
-  /** From the sample straight to an empty resume, without a scary prompt. */
+  /**
+   * From the sample straight to an empty resume, without a scary prompt.
+   *
+   * The blank resume is saved like any other draft: choosing it is a decision,
+   * so a reload must not quietly bring the sample back.
+   */
   function startBlank() {
-    clearDraft();
-    skipNextSave.current = true;
     setUndo(null);
     setSampleBannerDismissed(true);
     setResume(blankResume());
@@ -163,7 +166,10 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-semibold">Resume Generator</h1>
               {isSample && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.7rem] font-medium text-amber-900">
+                <span
+                  data-testid="sample-badge"
+                  className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.7rem] font-medium text-amber-900"
+                >
                   Sample data
                 </span>
               )}
@@ -203,6 +209,7 @@ export default function App() {
           {showSampleBanner && (
             <div
               role="status"
+              data-testid="sample-banner"
               className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"
             >
               <p className="max-w-prose">
@@ -300,17 +307,21 @@ export default function App() {
 
 function SaveIndicator({ state }: { state: SaveState }) {
   if (state.status === "saving") {
-    return <span className="text-xs text-slate-500">Saving…</span>;
+    return (
+      <span data-testid="save-status" className="text-xs text-slate-500">
+        Saving…
+      </span>
+    );
   }
   if (state.status === "error") {
     return (
-      <span role="alert" className="max-w-56 text-xs text-red-700">
+      <span data-testid="save-status" role="alert" className="max-w-56 text-xs text-red-700">
         Not saved: {state.message}
       </span>
     );
   }
   return (
-    <span className="flex items-center gap-1 text-xs text-slate-500">
+    <span data-testid="save-status" className="flex items-center gap-1 text-xs text-slate-500">
       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
       Saved
     </span>
