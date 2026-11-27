@@ -3,6 +3,15 @@
 This project builds on the following work. All of it is redistributed under the
 licences listed here, and the corresponding licence texts are in `licenses/`.
 
+**The project's own licence does not replace any of these.** This repository's
+source code is MIT licensed (see [`LICENSE`](LICENSE)), but that MIT licence
+covers only the code written for this project. Every item below — the Typst
+compiler and typst.ts, the bundled fonts, the template designs and the Font
+Awesome icons — keeps its own licence and its own attribution requirement, and
+reusing this repository does not grant rights to them beyond what those licences
+allow. npm dependencies are not copied into this repository; they keep the
+licences recorded in `package-lock.json` and in each package.
+
 ## Typst
 
 - Typst compiler, compiled to WebAssembly by typst.ts.

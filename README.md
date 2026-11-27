@@ -500,6 +500,16 @@ README says so instead of guessing.
 
 ## Licence
 
-The repository declares its own licence in [`LICENSE`](LICENSE) and in
-`package.json`; phase 5 did not change either. Templates, fonts and icons keep
-their own licences — see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+This project's own source code — the TypeScript, CSS and tests written for it,
+the Typst template files and these docs — is **MIT licensed**, as declared in
+[`LICENSE`](LICENSE) and in `package.json` (`"license": "MIT"`). Both were added
+in the scaffold commit `f59e54e` and have not changed since.
+
+**Third-party material keeps its own licences and is *not* covered by that MIT
+licence.** That includes the template designs these files recreate (RenderCV is
+MIT, the FAANGPath design is CC BY 4.0), the Typst compiler and typst.ts
+(Apache-2.0), the bundled fonts (SIL Open Font License, GUST Font License or the
+Bitstream Charter licence) and Font Awesome Free's icons (CC BY 4.0). Each item,
+its version, its licence and the changes made to it are listed in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), with the full licence texts
+in `licenses/`.
