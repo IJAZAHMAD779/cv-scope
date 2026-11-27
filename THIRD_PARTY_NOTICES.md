@@ -35,6 +35,36 @@ is loaded from a CDN at runtime.
 - Ported to Typst; the changes are listed in
   [`licenses/FAANGPATH-SIMPLE.md`](licenses/FAANGPATH-SIMPLE.md).
 
+## RenderCV Engineering Resumes template (MIT)
+
+- Second template: `src/templates/engineeringresumes.typ`, a re-creation of
+  RenderCV's `engineeringresumes` theme for this app's data model.
+- Upstream: <https://github.com/rendercv/rendercv>, commit
+  `1d4b87bc427e4cf61c0ef49623c971b0e2224708`; Typst package `@preview/rendercv`
+  0.3.0 (compiler 0.14.0) was read, **not** vendored or imported.
+- Licence: MIT — [`licenses/RENDERCV-LICENSE.txt`](licenses/RENDERCV-LICENSE.txt)
+- Details, including what was and was not taken: [`licenses/RENDERCV.md`](licenses/RENDERCV.md)
+
+## Engineering Resumes design (MIT)
+
+- The design RenderCV's theme re-creates: <https://github.com/sb2nov/resume>.
+- Licence: MIT — [`licenses/SB2NOV-RESUME-LICENSE.txt`](licenses/SB2NOV-RESUME-LICENSE.txt)
+- Details: [`licenses/SB2NOV-ENGINEERING-RESUMES.md`](licenses/SB2NOV-ENGINEERING-RESUMES.md)
+
+## XCharter fonts
+
+- `XCharter-Roman.ttf`, `XCharter-Bold.ttf`, `XCharter-Italic.ttf`
+  (Version 1.221), served from `public/fonts/xcharter/`, downloaded only when
+  the RenderCV Engineering Resumes template is selected.
+- Font licence: **Bitstream Charter free licence** (free to use, copy, modify,
+  sublicense, sell and redistribute), with the notice kept intact and the
+  Charter trademark acknowledged. XCharter's own support files are LPPL-1.3, but
+  none are shipped here.
+- Full notice, file hashes and provenance:
+  [`licenses/xcharter/LICENSE-XCharter.txt`](licenses/xcharter/LICENSE-XCharter.txt)
+  and [`licenses/XCHARTER.md`](licenses/XCHARTER.md).
+- BITSTREAM CHARTER is a registered trademark of Bitstream Inc.
+
 ## docx (DOCX export)
 
 - `docx` 9.16.1 — writes the Word file in the browser.
