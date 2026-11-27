@@ -29,6 +29,11 @@ async function pdfText(bytes: Buffer): Promise<string> {
   return parts.join(" ");
 }
 
+/** PDF text, flattened and lowercased: templates decide the casing of the name. */
+async function flatPdfText(bytes: Buffer): Promise<string> {
+  return (await pdfText(bytes)).replace(/\s+/g, " ").toLowerCase();
+}
+
 /** The bytes of `word/document.xml` inside a DOCX download. */
 function docxDocumentXml(bytes: Buffer): string {
   const entries = unzipSync(new Uint8Array(bytes));
@@ -82,7 +87,7 @@ test.describe("production bundle", () => {
       for (const other of TEMPLATES.filter((candidate) => candidate.id !== template.id)) {
         expect(pdf.includes(Buffer.from(other.font)), `${template.id} must not embed ${other.font}`).toBe(false);
       }
-      expect(await pdfText(pdf)).toContain("Alex Rivera");
+      expect(await flatPdfText(pdf)).toContain("alex rivera");
     });
   }
 
@@ -137,9 +142,8 @@ test.describe("production bundle", () => {
     await page.getByRole("button", { name: "Replace resume" }).click();
 
     await expect(page.getByLabel("Full name")).toHaveValue("Backup Original");
-    expect(await pdfText(await downloadFile(page, page.getByRole("button", { name: "Download PDF" })))).toContain(
-      "Backup Original",
-    );
+    const restoredPdf = await downloadFile(page, page.getByRole("button", { name: "Download PDF" }));
+    expect(await flatPdfText(restoredPdf)).toContain("backup original");
   });
 
   test("fetches the engine once and each template's fonts only when needed", async ({ page }) => {
@@ -187,7 +191,7 @@ test.describe("production bundle", () => {
     await waitForStoredDraft(page, marker);
 
     const pdf = await downloadFile(page, page.getByRole("button", { name: "Download PDF" }));
-    expect(await pdfText(pdf)).toContain(marker);
+    expect(await flatPdfText(pdf)).toContain(marker.toLowerCase());
     expect(sent, "typing and PDF export make no requests").toEqual([]);
 
     // The DOCX writer is a lazy chunk: that is the one request allowed, and it

@@ -90,6 +90,10 @@ test.describe("names and roles", () => {
     await page.goto("/");
     await waitForPreview(page);
 
+    // Break one field on purpose so the invalid-field linkage is part of the scan.
+    await page.locator("#link-0-url").fill("javascript:alert(1)");
+    await expect(page.locator("#link-0-url-error")).toBeVisible();
+
     const problems = await page.evaluate(() => {
       const issues: string[] = [];
 
@@ -355,13 +359,14 @@ test.describe("announcements", () => {
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
 
     // An invalid field is marked, described, and summarised for screen readers.
-    const email = page.getByLabel("Email");
-    await email.fill("not-an-email");
-    await expect(email).toHaveAttribute("aria-invalid", "true");
-    await expect(email).toHaveAttribute("aria-describedby", "basics-email-error");
-    await expect(page.locator("#basics-email-error")).toBeVisible();
+    const url = page.locator("#link-0-url");
+    await url.fill("javascript:alert(1)");
+    await expect(url).toHaveAttribute("aria-invalid", "true");
+    await expect(url).toHaveAttribute("aria-describedby", "link-0-url-error");
+    await expect(page.locator("#link-0-url-error")).toHaveText("Only http, https and mailto links are allowed.");
     await expect(page.getByTestId("preview-alert")).toBeVisible();
     await expect(page.getByTestId("preview-alert")).toHaveAttribute("role", "alert");
+    await expect(page.getByTestId("preview-status")).toHaveText("Preview paused — a field needs attention.");
 
     // The privacy note is real text in the page, not a tooltip.
     await expect(page.getByTestId("privacy-note")).toContainText("local storage");

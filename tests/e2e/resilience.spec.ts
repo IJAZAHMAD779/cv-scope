@@ -132,13 +132,14 @@ test.describe("browser storage", () => {
   });
 
   test("blocked storage is explained instead of thrown", async ({ page }) => {
+    // Chromium's own "block all cookies" setting makes storage calls throw,
+    // which is what this reproduces without relying on browser preferences.
     await page.addInitScript(() => {
-      Object.defineProperty(window, "localStorage", {
-        configurable: true,
-        get() {
+      for (const method of ["getItem", "setItem", "removeItem"] as const) {
+        Storage.prototype[method] = function blocked(): never {
           throw new DOMException("Storage is blocked.", "SecurityError");
-        },
-      });
+        };
+      }
     });
 
     await page.goto("/");
@@ -165,13 +166,15 @@ test.describe("invalid input", () => {
       downloads += 1;
     });
 
-    await page.getByLabel("Email").fill("not-an-email");
-    await expect(page.locator("#basics-email-error")).toBeVisible();
+    // A link scheme is the field the schema really rejects (email has no format
+    // check on purpose: a draft may be half-written).
+    await page.locator("#link-0-url").fill("javascript:alert(1)");
+    await expect(page.locator("#link-0-url-error")).toHaveText("Only http, https and mailto links are allowed.");
 
     await page.getByRole("button", { name: "Download PDF" }).click();
     const alert = page.getByRole("alert").filter({ hasText: "Fix this first" });
     await expect(alert).toBeVisible();
-    await expect(alert).toContainText("email");
+    await expect(alert).toContainText("http, https and mailto");
 
     // The negative assertion needs a moment: a download would arrive right away.
     await page.waitForTimeout(1_000);
