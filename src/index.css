@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Typst renders each page as an <svg> sheet; scale it to the container width. */
+.resume-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
