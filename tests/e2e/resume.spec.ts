@@ -52,6 +52,13 @@ async function previewText(page: Page): Promise<string> {
   });
 }
 
+/** Reads the stored draft, so tests can assert on the data rather than pixels. */
+async function storedResume(page: Page): Promise<Record<string, unknown>> {
+  const raw = await page.evaluate(() => localStorage.getItem("resume-generator/draft") ?? "");
+  const parsed = JSON.parse(raw || "{}") as { resume?: Record<string, unknown> };
+  return parsed.resume ?? {};
+}
+
 /** Waits until the draft has been written to localStorage. */
 async function waitForStoredDraft(page: Page, needle: string) {
   await expect
@@ -124,29 +131,29 @@ test.describe("resume editor", () => {
     await roles.last().fill("Staff Engineer");
     await waitForPreviewText(page, "Staff Engineer");
 
-    // Move it above the previous entry: it now sits between the first and
-    // second sample entries (Northwind, then Staff, then Contoso).
+    // Move it up one place. The order is asserted on the stored data: the SVG
+    // does not promise that document order equals visual order, and the
+    // renderer's ordering is covered by the engine tests.
     await page.getByRole("button", { name: "Move experience 3 up" }).click();
     await expect
       .poll(
         async () => {
-          const text = await previewText(page);
-          const staff = text.indexOf("Staff Engineer");
-          return staff > text.indexOf("Northwind Systems") && staff < text.indexOf("Contoso Data");
+          const experience = (await storedResume(page)).experience as { title: string }[] | undefined;
+          return (experience ?? []).map((entry) => entry.title).join("|");
         },
-        { timeout: 30_000 },
+        { timeout: 20_000 },
       )
-      .toBe(true);
+      .toBe("Senior Software Engineer|Staff Engineer|Software Engineer");
 
     // Reorder a whole section: Education above Summary.
     await page.getByRole("button", { name: "Move section Education up" }).click();
     await expect
       .poll(
         async () => {
-          const text = await previewText(page);
-          return text.indexOf("EDUCATION") < text.indexOf("OBJECTIVE");
+          const order = ((await storedResume(page)).sectionOrder ?? []) as string[];
+          return order.indexOf("education") < order.indexOf("summary");
         },
-        { timeout: 30_000 },
+        { timeout: 20_000 },
       )
       .toBe(true);
 
