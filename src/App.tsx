@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DataMenu } from "./components/DataMenu";
 import { PreviewPane } from "./components/PreviewPane";
 import { saveBlob, saveText, slugify } from "./components/download";
+import { DOCX_STAGE_LABELS, createDocxBlob, resetDocxLibrary, type DocxStage } from "./docx/export";
 import { Editor } from "./editor/Editor";
 import { Button } from "./editor/ui";
 import { isSampleResume, sampleResume } from "./model/sample";
@@ -19,6 +20,9 @@ const SAVE_DELAY_MS = 300;
 type SaveState = { status: "saved" | "saving" | "error"; message?: string };
 
 type Notice = { tone: "error" | "info"; message: string; offerDownload?: boolean } | null;
+
+/** State of the DOCX export: idle, working through a stage, or failed. */
+type DocxState = { status: "idle" | "working" | "error"; stage?: DocxStage; message?: string };
 
 export default function App() {
   const template = getTemplate(FAANGPATH.id);
@@ -49,6 +53,7 @@ export default function App() {
   const [undo, setUndo] = useState<{ label: string; resume: Resume } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [docx, setDocx] = useState<DocxState>({ status: "idle" });
   const [view, setView] = useState<"edit" | "preview">("edit");
   /** The sample banner is explanatory, so it can be put away for this visit. */
   const [sampleBannerDismissed, setSampleBannerDismissed] = useState(false);
@@ -122,17 +127,25 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [undo]);
 
-  async function downloadPdf() {
+  /**
+   * The export gate. PDF and DOCX must agree on what is exportable, so both
+   * call exactly this instead of each checking something slightly different.
+   */
+  function exportableJson(): string | null {
     const serialized = trySerializeResume(resume);
-    if (!serialized.ok) {
-      setExportError(`Fix this first: ${serialized.message}`);
-      return;
-    }
+    if (serialized.ok) return serialized.json;
+    setExportError(`Fix this first: ${serialized.message}`);
+    return null;
+  }
+
+  async function downloadPdf() {
+    const json = exportableJson();
+    if (json === null) return;
     setExporting(true);
     setExportError(null);
     try {
       const engine = await getEngine();
-      const pdf = await engine.toPdf(template.source, serialized.json);
+      const pdf = await engine.toPdf(template.source, json);
       const bytes = pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer;
       saveBlob(new Blob([bytes], { type: "application/pdf" }), `${slugify(resume.basics.name, "resume")}.pdf`);
     } catch (error) {
@@ -140,6 +153,34 @@ export default function App() {
     } finally {
       setExporting(false);
     }
+  }
+
+  /**
+   * DOCX export. Runs from the current `resume` state, so the file always
+   * contains the latest edit even when the debounced preview is still showing
+   * the previous one.
+   */
+  async function downloadDocx() {
+    if (exportableJson() === null) return;
+    setDocx({ status: "working", stage: "loading" });
+    try {
+      const blob = await createDocxBlob(resume, {
+        onProgress: (stage) => setDocx({ status: "working", stage }),
+      });
+      saveBlob(blob, `${slugify(resume.basics.name, "resume")}.docx`);
+      setDocx({ status: "idle" });
+    } catch (error) {
+      setDocx({
+        status: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  /** "Try again" re-downloads the writer if the failure happened there. */
+  function retryDocx() {
+    resetDocxLibrary();
+    void downloadDocx();
   }
 
   function replaceResume(next: Resume) {
@@ -200,8 +241,21 @@ export default function App() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <SaveIndicator state={saveState} />
+            {docx.status === "working" && (
+              <span data-testid="docx-status" className="text-xs text-slate-500">
+                {DOCX_STAGE_LABELS[docx.stage ?? "loading"]}
+              </span>
+            )}
+            <Button
+              testId="download-docx"
+              onClick={downloadDocx}
+              disabled={docx.status === "working"}
+              className="!px-4 !py-2 !text-sm"
+            >
+              {docx.status === "working" ? "Preparing DOCX…" : "Download DOCX"}
+            </Button>
             <Button variant="primary" onClick={downloadPdf} disabled={exporting} className="!px-4 !py-2 !text-sm">
               {exporting ? "Preparing PDF…" : "Download PDF"}
             </Button>
@@ -244,6 +298,19 @@ export default function App() {
                 </Button>
                 <Button onClick={() => setSampleBannerDismissed(true)}>Keep the sample</Button>
               </div>
+            </div>
+          )}
+
+          {docx.status === "error" && (
+            <div
+              role="alert"
+              data-testid="docx-error"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+            >
+              <p className="max-w-prose">
+                The DOCX could not be created: {docx.message} Your resume is unchanged.
+              </p>
+              <Button onClick={retryDocx}>Try again</Button>
             </div>
           )}
 

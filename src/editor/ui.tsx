@@ -136,6 +136,8 @@ interface ButtonProps {
   disabled?: boolean;
   title?: string;
   className?: string;
+  /** Stable hook for end-to-end tests. */
+  testId?: string;
 }
 
 const variants = {
@@ -153,10 +155,12 @@ export function Button({
   disabled,
   title,
   className = "",
+  testId,
 }: ButtonProps) {
   return (
     <button
       type={type}
+      data-testid={testId}
       onClick={onClick}
       disabled={disabled}
       title={title}
