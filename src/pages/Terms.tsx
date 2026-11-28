@@ -97,9 +97,8 @@ export function Terms() {
 
         <h2>11. Governing law</h2>
         <p>
-          These terms are governed by the laws of <strong>Pakistan</strong>. Disputes are subject to the jurisdiction of
-          the courts of <strong>Punjab, Pakistan</strong>, without prejudice to any mandatory consumer protection rules
-          that apply where you live.
+          These terms are governed by the laws of <strong>Pakistan</strong>. Nothing in these terms removes any
+          mandatory consumer protection rights you have where you live.
         </p>
 
         <h2>12. Changes to these terms</h2>

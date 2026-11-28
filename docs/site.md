@@ -39,7 +39,7 @@ glows, emoji or icon fonts; exactly one entrance animation per page, disabled by
 | `/` | `src/pages/Landing.tsx` | Hero, demo, how it works, templates, local data |
 | `/app` | `src/App.tsx` (lazy) | The editor; owns the engine, storage, exports |
 | `/privacy` | `src/pages/Privacy.tsx` (lazy) | Facts and caveats in `docs/legal-review.md` |
-| `/terms` | `src/pages/Terms.tsx` (lazy) | Pakistan law, courts of Punjab |
+| `/terms` | `src/pages/Terms.tsx` (lazy) | Pakistan law; the forum is an open decision |
 | anything else | `src/pages/NotFound.tsx` | Real 404 from `dist/404.html` on Vercel |
 
 `vercel.json` rewrites only the four app paths (with and without trailing slash)

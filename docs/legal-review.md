@@ -19,7 +19,7 @@ and here if publishing happens on another date.
 | Vercel keeps request logs and may process data outside Pakistan | Vercel's current privacy policy and DPA (<https://vercel.com/legal/privacy-policy>); retention per the plan (Hobby) — the page deliberately does not state a number | `Privacy.tsx` §"Hosting and server logs" |
 | Free, no account, no payment | `src/App.tsx`: no auth, no billing | `Terms.tsx` §1 |
 | No ATS guarantee | The product does not parse resumes at all in this build; nothing to guarantee | `Terms.tsx` §3 |
-| Governing law is Pakistan, courts of Punjab | The owner's decision, recorded for this project | `Terms.tsx` §11 |
+| Governing law is Pakistan; no forum is named | The owner's decision is the law only. The forum is still open — see §2, item 4 | `Terms.tsx` §11 |
 | Controller and contact are `IJAZ AHMAD` / the GitHub profile | `Layout.tsx` footer, both policy pages | all three files |
 | Licences credited (FAANGPath Simple CC BY 4.0; Engineering Resumes and Classic MIT; NewCM, XCharter, Source Sans 3; Stageshow MIT; unslop CC BY 4.0) | `THIRD_PARTY_NOTICES.md`, `licenses/` | `Layout.tsx` credits list, `Terms.tsx` §6 |
 
@@ -32,8 +32,12 @@ and here if publishing happens on another date.
    used for invoicing or tax, the controller line should carry it too.
 3. **Domain.** The pages name `cvscope.vercel.app`. If a custom domain is added,
    update both pages (and this checklist) in the same change.
-4. **Jurisdiction.** Pakistan / courts of Punjab is recorded. The consumer-rights
-   carve-out in §10–11 is deliberately broad; a lawyer may want it narrowed.
+4. **Jurisdiction — open.** The terms state only the governing law (the laws of
+   Pakistan) and name no court, city or province, because that choice has not been
+   approved. Decide whether to name a forum, or to leave it to the rules that
+   already apply, then update `Terms.tsx` §11, `tests/unit/site.test.tsx` and
+   `docs/site.md` in the same change. The consumer-rights carve-out in §10–11 is
+   deliberately broad; a lawyer may want it narrowed.
 5. **Retention language.** The policy says the host "may keep request logs" and
    points at Vercel for details. If a specific retention period is confirmed from
    Vercel's documentation for the Hobby plan, it can be stated; otherwise leave

@@ -70,8 +70,9 @@ describe("terms of service", () => {
     const text = document.body.textContent ?? "";
     expect(text).toContain("IJAZ AHMAD");
     expect(text).toContain("28 November 2026");
-    expect(text).toMatch(/laws of Pakistan/);
-    expect(text).toMatch(/courts of Punjab, Pakistan/);
+    expect(text).toMatch(/governed by the laws of\s*Pakistan/i);
+    // The forum is still an open decision: no court, city or province is named.
+    expect(text).not.toMatch(/punjab/i);
   });
 
   it("does not promise ATS compatibility and keeps the user's content theirs", () => {
