@@ -21,13 +21,13 @@ export function TemplatePicker({ value, onChange }: Props) {
     <section
       aria-labelledby="template-picker-heading"
       data-testid="template-picker"
-      className="rounded-lg border border-slate-200 bg-white px-4 py-3"
+      className="rounded-[14px] border border-rule bg-card px-4 py-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="template-picker-heading" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <h2 id="template-picker-heading" className="text-xs font-semibold text-ink-muted">
           PDF template
         </h2>
-        <span className="text-[0.7rem] text-slate-600">Your text stays the same</span>
+        <span className="text-[0.7rem] text-ink-muted">Your text stays the same</span>
       </div>
 
       <fieldset className="mt-2">
@@ -44,12 +44,12 @@ export function TemplatePicker({ value, onChange }: Props) {
         </div>
       </fieldset>
 
-      <p className="mt-2 text-[0.7rem] leading-relaxed text-slate-600">
+      <p className="mt-2 text-[0.7rem] leading-relaxed text-ink-muted">
         Changes only the PDF. The DOCX download keeps the same simple layout for both templates.
       </p>
 
       {active && (
-        <p data-testid="template-credit" className="mt-1 text-[0.7rem] leading-relaxed text-slate-600">
+        <p data-testid="template-credit" className="mt-1 text-[0.7rem] leading-relaxed text-ink-muted">
           {active.credit.name} — {active.credit.author}. Licensed {active.credit.license}.
         </p>
       )}
@@ -68,10 +68,10 @@ function TemplateOption({
 }) {
   return (
     <label
-      className={`flex cursor-pointer gap-2 rounded-md border px-3 py-2 text-xs transition ${
+      className={`flex cursor-pointer gap-2 rounded-[8px] border px-3 py-2 text-xs transition-[background-color,border-color,box-shadow,color] duration-150 ${
         checked
-          ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900"
-          : "border-slate-200 bg-white hover:border-slate-300"
+          ? "border-accent bg-ink/5 ring-1 ring-accent"
+          : "border-rule bg-card hover:border-rule-strong"
       }`}
     >
       <input
@@ -81,11 +81,11 @@ function TemplateOption({
         checked={checked}
         onChange={onSelect}
         data-testid={`template-${template.id}`}
-        className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-slate-900"
+        className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-accent"
       />
       <span className="min-w-0">
-        <span className="block font-medium text-slate-900">{template.label}</span>
-        <span className="mt-0.5 block text-slate-600">{template.description}</span>
+        <span className="block font-medium text-ink">{template.label}</span>
+        <span className="mt-0.5 block text-ink-muted">{template.description}</span>
       </span>
     </label>
   );

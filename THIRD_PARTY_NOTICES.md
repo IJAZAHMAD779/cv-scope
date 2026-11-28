@@ -128,3 +128,21 @@ Runtime: React, React DOM, Zod, Tailwind CSS, typst.ts packages, docx.
 Development: Vite, TypeScript, Vitest, Playwright, pdfjs-dist and fflate (used
 only in tests).
 Their licences are recorded in `package-lock.json` and in each package.
+
+## Stageshow (landing demo stage)
+
+- `src/stageshow/` — the stage/act core of Stageshow, a demo kit by Benji
+  Taylor, vendored with strictness fixes only (see
+  [`src/stageshow/NOTICE.md`](src/stageshow/NOTICE.md)).
+- Licence: MIT, Copyright (c) 2026 Benji Taylor — see
+  [`licenses/STAGESHOW-MIT.txt`](licenses/STAGESHOW-MIT.txt).
+- Upstream: <https://github.com/benjitaylor/skills>
+- Not included: the kit's app icons, brand marks and example scenes, which are
+  not covered by that MIT licence. The landing demo is authored for CV Scope.
+
+## unslop (design guidance)
+
+- The redesign followed the *unslop* skill by Damir Sokolovsky
+  (<https://github.com/heydamir/unslop>), licensed CC BY 4.0. The skill's text is
+  not redistributed here; the attribution is carried in the site footer and in
+  [`licenses/UNSLOP-CC-BY-4.0.md`](licenses/UNSLOP-CC-BY-4.0.md).

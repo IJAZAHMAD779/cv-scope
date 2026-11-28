@@ -60,16 +60,16 @@ export function EntriesEditor({ kind, resume, issues, onChange, headerActions }:
         </>
       }
     >
-      {entries.length === 0 && <p className="text-xs text-slate-600">No {kind} yet.</p>}
+      {entries.length === 0 && <p className="text-xs text-ink-muted">No {kind} yet.</p>}
 
       {entries.map((entry, index) => {
         const base = `${kind}.${index}`;
         const set = (patch: Partial<Entry>) => setEntries(replaceAt(entries, index, { ...entry, ...patch }));
 
         return (
-          <article key={entry.id} className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
+          <article key={entry.id} className="rounded-[8px] border border-rule bg-ink/5/60 p-3">
             <header className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <h3 className="text-xs font-semibold text-ink-muted">
                 {labels.heading} {index + 1}
               </h3>
               <div className="flex items-center gap-1">

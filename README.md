@@ -1,4 +1,6 @@
-# Resume Generator
+# CV Scope
+
+*(Repository name: `Resume-Analyzer`. The product is called CV Scope everywhere in the app.)*
 
 Write a resume in the browser, watch it typeset as you type, and export a PDF with
 real selectable text or an editable DOCX. Three templates, autosave, and a live
@@ -8,17 +10,56 @@ the tab.
 No account, no backend, no database, no analytics. The draft lives in this
 browser's local storage on this device, and nothing you type is uploaded.
 
-**Status: phase 5 — final polish.** Phases 1–4 delivered the editor, the PDF and
+**Status: phase 6 — site redesign.** Phases 1–4 delivered the editor, the PDF and
 DOCX exports and the three templates; phase 5 added production-build end-to-end
-tests, accessibility work with automated checks, error and retry paths, cache and
-security review, and these docs. No new features or templates were added. The
-phase-5 end-to-end suites run in CI only — see
+tests, accessibility work, error and retry paths and these docs; phase 6 added
+the landing page, the `/app` and legal routes, the 404 document and one design
+direction across every screen. The resume templates were not touched in phase 6.
+End-to-end suites run in CI only — see
 [Production testing](#production-testing).
 
 ![FAANGPath Simple template rendered by the app](docs/sample-faangpath.png)
 
 Every screenshot in this repository uses the fictional sample resume that ships
 with the app (Alex Rivera); no real person's data appears anywhere.
+
+## The site
+
+Four documents, one shell, no server:
+
+| Path | What it is |
+|---|---|
+| `/` | Landing page: the pitch, an animated demo of the editor, the three templates, where the draft is stored |
+| `/app` | The editor. This is the only place the Typst engine and the draft storage load |
+| `/privacy` | Privacy policy — what is stored on the device, what the host logs, how to reach the operator |
+| `/terms` | Terms of service — no ATS guarantee, content ownership, governing law (Pakistan) |
+
+**Routing.** `src/router.tsx` is a small client-side router over real `<a href>`
+links (`pushState` on navigation, `popstate` on back/forward). `vercel.json`
+rewrites only those three non-root paths to `index.html`. There is no catch-all
+rewrite and no serverless function, so every other path — `/nonsense`,
+`/api/analyze`, `/app/settings` — is a genuine 404: Vercel serves `dist/404.html`
+(the built shell) with a 404 status, and the client router renders the 404 page.
+`scripts/postbuild.mjs` writes that file and fails the build if any server
+output appears in `dist/`.
+
+**The landing page does not load the compiler.** `/app` and its Typst runtime
+are a separate chunk (`src/main.tsx` imports the editor with `lazy()`), so the
+landing page never fetches the engine, the wasm or the template fonts. An
+end-to-end test asserts that no `/typst/` or `.wasm` request is made on `/`.
+
+**The demo** (`src/site/EditorDemo.tsx`) is an authored illustration built on the
+Stageshow stage API (MIT, Benji Taylor; see `src/stageshow/NOTICE.md`), not a
+screenshot and not a recording. It types a name, chooses Classic and exports a
+PDF, then loops. Under `prefers-reduced-motion` it shows the last frame of that
+story as a still. The figure is decorative and labelled as an illustration.
+
+**Design direction** (from the unslop skill, CC BY 4.0 — credited in the footer
+and in `THIRD_PARTY_NOTICES.md`): a composing room. Paper, ink, brass rules, crop
+marks; one accent (oxblood) used in small doses; display serif over a system
+sans; a mono folio line for metadata. No gradients, glows or emoji in the
+interface, 4px spacing grid, 8px controls and 14px cards, and one entrance
+animation that respects reduced motion.
 
 ## Why Typst
 
@@ -244,14 +285,15 @@ compiled CSS. Two projects run:
   original flow specs;
 - **mobile** (Pixel 7 viewport) — the narrow-screen specs.
 
-43 tests in 5 files. What they cover beyond the original flow:
+Six spec files (43 existing tests plus the new site tests). What they cover beyond the original flow:
 
 | Spec | Covers |
 |---|---|
 | `production.spec.ts` | Hashed assets and no dev client; all three templates render and their PDFs embed only their own font; DOCX of an edited draft; draft survives a reload; JSON backup round trip through a real file input; wasm fetched from this origin and each template's fonts only when chosen; **typing and exporting put no resume data on the network** (every request URL and body is inspected, and no websocket may open) |
 | `accessibility.spec.ts` | The nine checks listed above |
 | `resilience.spec.ts` | Slow engine download shows progress; aborted wasm and aborted font both fail loudly and recover on **Retry**; aborted DOCX chunk recovers on **Try again** and the file contains the edit; full and blocked storage; export refused for invalid input with no download |
-| `mobile.spec.ts` | One pane at a time with working tabs, no horizontal scroll, download buttons on screen |
+| `mobile.spec.ts` | One pane at a time with working tabs, no horizontal scroll, download buttons on screen, the landing page fits a phone and its menu reaches the editor |
+| `site.spec.ts` | The landing page has one `h1`, makes no compiler or wasm request, invents no social proof and fits 360 px; the skip link reaches `#main`; client-side navigation into the editor does not reload; legal pages open by URL and from the footer; `/nonsense`, `/api/analyze`, `/app/settings` and `/privacy/old` all show the 404 page without mounting the editor |
 | `resume.spec.ts` | The original flows (typing, undo, reorder, reload, PDF text, DOCX, backups, template switching) — now against the production build |
 
 Retries are `1` on CI and `0` locally: they exist for network flake on shared
@@ -270,11 +312,12 @@ From `npm run build` in this repository (raw / `gzip -9`), on 2026-11-27:
 
 | File | Raw | Gzip |
 |---|---|---|
-| `index.html` | 526 B | 336 B |
-| `assets/index-*.css` | 20.3 KB | 4.8 KB |
-| `assets/index-*.js` (app + React) | 426 KB | 127 KB |
-| `assets/dist-*.js` (DOCX writer, lazy) | 282 KB | 82 KB |
-| wasm glue chunks (two) | 46.7 + 25.2 KB | 9.0 + 6.4 KB |
+| `index.html` (and the identical `404.html`) | 585 B | 361 B |
+| `assets/index-*.css` | 48.9 KB | 11.0 KB |
+| `assets/index-*.js` (landing page + React + demo stage) | 278.5 KB | 90.1 KB |
+| `assets/App-*.js` (editor shell, lazy) | 204.3 KB | 59.9 KB |
+| `assets/dist-*.js` (DOCX writer, lazy) | 282.2 KB | 83.7 KB |
+| wasm glue chunks | 46.7 + 25.2 KB | 9.1 + 6.4 KB |
 | `typst/typst_ts_web_compiler_bg.wasm` | 28.3 MB | 10.8 MB |
 | `typst/typst_ts_renderer_bg.wasm` | 972 KB | 355 KB |
 | Fonts — New CM (FAANGPath) | 2.6 MB | — |
@@ -282,11 +325,13 @@ From `npm run build` in this repository (raw / `gzip -9`), on 2026-11-27:
 | Fonts — Source Sans 3 (Classic) | 1.1 MB | — |
 | `dist/` total | 34 MB | — |
 
-So a first visit to the default template transfers roughly **13.5 MB** (the
-compiler's 10.8 MB gzipped plus 2.6 MB of fonts, the app JS and CSS); other
-templates' fonts are never requested unless that template is chosen, and the DOCX
-chunk only on export. Later visits revalidate the HTML and re-use the fingerprinted
-assets.
+The landing page is **101 KB gzip** of JavaScript and CSS and nothing else: the
+editor, the engine and the fonts are separate chunks. Opening `/app` adds the
+60 KB editor chunk, then the compiler. A first visit to the default template
+transfers roughly **13.5 MB** (the compiler's 10.8 MB gzipped plus 2.6 MB of
+fonts, the app JS and CSS); other templates' fonts are never requested unless
+that template is chosen, and the DOCX chunk only on export. Later visits
+revalidate the HTML and re-use the fingerprinted assets.
 
 ## Caching
 
@@ -298,6 +343,8 @@ hashes) is `must-revalidate`, and so are `/typst/` and `/fonts/`, whose file nam
 do *not* change between deploys: a stale compiler next to new app code would be
 worse than an extra conditional request. `X-Content-Type-Options: nosniff` and
 `Referrer-Policy: strict-origin-when-cross-origin` are set for every response.
+The four app paths are rewrites to the HTML shell, and `404.html` (written by
+`scripts/postbuild.mjs`) is `must-revalidate` like the shell it is copied from.
 
 Two honest caveats: `vite preview` (used by the tests) sends `no-cache` for
 everything, so the tests prove the app works, not the headers; and the header
@@ -372,6 +419,13 @@ device only**, there is no account and no server copy, clearing site data delete
 the draft (a JSON backup is the only copy that survives), the ~28 MB engine is
 downloaded from the site and cached by the browser without any resume content, and
 rendering plus export happen in the tab.
+
+The same facts are published as the site's [privacy policy](/src/pages/Privacy.tsx)
+and [terms](/src/pages/Terms.tsx), with one difference in framing: those pages
+also disclose what the *host* does. Vercel, like any web host, processes request
+data (IP address, user agent, URL, time) to deliver and protect the site, and
+may retain request logs; the policy says so and points at Vercel's own terms.
+The app's own code stores nothing on the server and sets no cookies.
 
 Two URLs from typst.ts appear in the bundle and are worth naming, because they are
 *not* used: `cdn.jsdelivr.net/gh/typst/typst-assets` is the default font CDN that
@@ -475,7 +529,10 @@ Not planned: accounts, a server, analytics, or "ATS score" theatre.
 The build is a static bundle (`dist/`), so any static host works. On Vercel:
 framework preset **Vite**, build command `npm run build`, output directory
 `dist`. No environment variables are needed (the app reads none). `vercel.json`
-adds the cache and header rules described above.
+adds the page rewrites, the 404 document headers, and the cache and header rules
+described above; `npm run build` ends with `scripts/postbuild.mjs`, which copies
+`dist/index.html` to `dist/404.html` so unknown paths get the custom page with a
+real 404 status.
 
 `vite.config.ts` uses the default base path, so the app can also be served from a
 sub-path by setting `base`.
@@ -510,7 +567,10 @@ the copyright line reads `Copyright (c) 2026 IJAZ AHMAD`.
 licence.** That includes the template designs these files recreate (RenderCV is
 MIT, the FAANGPath design is CC BY 4.0), the Typst compiler and typst.ts
 (Apache-2.0), the bundled fonts (SIL Open Font License, GUST Font License or the
-Bitstream Charter licence) and Font Awesome Free's icons (CC BY 4.0). Each item,
+Bitstream Charter licence), Font Awesome Free's icons (CC BY 4.0) and the
+Stageshow demo kit (MIT, Copyright (c) 2026 Benji Taylor). The visual direction
+follows the unslop skill by Damir Sokolovsky (CC BY 4.0); its text is not
+redistributed. Each item,
 its version, its licence and the changes made to it are listed in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), with the full licence texts
 in `licenses/`.

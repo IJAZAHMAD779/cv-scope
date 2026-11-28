@@ -231,22 +231,22 @@ export default function App() {
   const previewHidden = view !== "preview";
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <div className="bg-paper text-ink">
+      <header className="sticky top-14 z-30 border-b border-rule bg-card/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base font-semibold">Resume Generator</h1>
+              <h1 className="font-display text-[1.125rem] leading-none">CV Scope</h1>
               {isSample && (
                 <span
                   data-testid="sample-badge"
-                  className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.7rem] font-medium text-amber-900"
+                  className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.7rem] font-medium text-accent"
                 >
                   Sample data
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-ink-muted">
               {template.label} · everything stays in this browser
             </p>
           </div>
@@ -254,7 +254,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2">
             <SaveIndicator state={saveState} />
             {docx.status === "working" && (
-              <span data-testid="docx-status" className="text-xs text-slate-600">
+              <span data-testid="docx-status" className="text-xs text-ink-muted">
                 {DOCX_STAGE_LABELS[docx.stage ?? "loading"]}
               </span>
             )}
@@ -262,25 +262,25 @@ export default function App() {
               testId="download-docx"
               onClick={downloadDocx}
               disabled={docx.status === "working"}
-              className="!px-4 !py-2 !text-sm"
+              className="!px-3.5 !py-1.5 !text-sm"
             >
               {docx.status === "working" ? "Preparing DOCX…" : "Download DOCX"}
             </Button>
-            <Button variant="primary" onClick={downloadPdf} disabled={exporting} className="!px-4 !py-2 !text-sm">
+            <Button variant="primary" onClick={downloadPdf} disabled={exporting} className="!px-3.5 !py-1.5 !text-sm">
               {exporting ? "Preparing PDF…" : "Download PDF"}
             </Button>
           </div>
         </div>
 
-        <div className="mx-auto flex max-w-[1600px] gap-1 px-4 pb-2 lg:hidden">
+        <div className="mx-auto flex max-w-[1680px] gap-1 px-4 pb-2 lg:hidden">
           {(["edit", "preview"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setView(tab)}
               aria-pressed={view === tab}
-              className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium ${
-                view === tab ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"
+              className={`flex-1 rounded-[8px] px-3 py-1.5 text-xs font-medium ${
+                view === tab ? "bg-ink text-paper" : "border border-rule bg-card text-ink-soft"
               }`}
             >
               {tab === "edit" ? "Editor" : "Preview"}
@@ -289,13 +289,13 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1600px] gap-6 px-4 py-4 lg:grid-cols-2">
+      <main className="mx-auto grid max-w-[1680px] gap-6 px-4 py-4 lg:grid-cols-2">
         <div className={`space-y-4 ${editorHidden ? "hidden lg:block" : ""}`}>
           {showSampleBanner && (
             <div
               role="status"
               data-testid="sample-banner"
-              className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+              className="flex flex-wrap items-start justify-between gap-3 rounded-[8px] border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn"
             >
               <p className="max-w-prose">
                 <strong>This is sample data.</strong> Everything below (Alex Rivera, the jobs, the
@@ -315,7 +315,7 @@ export default function App() {
             <div
               role="alert"
               data-testid="docx-error"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
             >
               <p className="max-w-prose">
                 The DOCX could not be created: {docx.message} Your resume is unchanged.
@@ -325,7 +325,7 @@ export default function App() {
           )}
 
           {exportError && (
-            <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+            <p role="alert" className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
               {exportError}
             </p>
           )}
@@ -333,10 +333,10 @@ export default function App() {
           {notice && (
             <div
               role={notice.tone === "error" ? "alert" : "status"}
-              className={`flex flex-wrap items-start justify-between gap-2 rounded-md border px-3 py-2 text-xs ${
+              className={`flex flex-wrap items-start justify-between gap-2 rounded-[8px] border px-3 py-2 text-xs ${
                 notice.tone === "error"
-                  ? "border-red-200 bg-red-50 text-red-800"
-                  : "border-sky-200 bg-sky-50 text-sky-900"
+                  ? "border-danger/30 bg-danger/10 text-danger"
+                  : "border-rule-strong bg-ink/5 text-ink-soft"
               }`}
             >
               <p className="max-w-prose">{notice.message}</p>
@@ -352,11 +352,11 @@ export default function App() {
           )}
 
           {undo && (
-            <div role="status" className="flex items-center justify-between gap-2 rounded-md bg-slate-900 px-3 py-2 text-xs text-white">
+            <div role="status" className="flex items-center justify-between gap-2 rounded-[8px] bg-ink px-3 py-2 text-xs text-white">
               <span>{undo.label}</span>
               <button
                 type="button"
-                className="rounded border border-white/30 px-2 py-0.5 font-medium hover:bg-white/10"
+                className="rounded border border-paper/30 px-2 py-0.5 font-medium hover:bg-paper/10"
                 onClick={() => {
                   setResume(undo.resume);
                   setUndo(null);
@@ -368,7 +368,7 @@ export default function App() {
           )}
 
           {issues.length > 0 && (
-            <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <p role="status" className="rounded-[8px] border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
               {issues.length} {issues.length === 1 ? "field needs" : "fields need"} attention before export. Your
               work is still saved.
             </p>
@@ -379,9 +379,9 @@ export default function App() {
           <Editor resume={resume} issues={issues} onChange={applyChange} />
 
           {hints.length > 0 && (
-            <section aria-label="Suggestions" className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Suggestions</h2>
-              <ul className="mt-1 space-y-1 text-xs text-slate-600">
+            <section aria-label="Suggestions" className="rounded-[14px] border border-rule bg-card px-4 py-3">
+              <h2 className="folio">Suggestions</h2>
+              <ul className="mt-1 space-y-1 text-xs text-ink-muted">
                 {hints.map((hint) => (
                   <li key={hint.path}>· {hint.message}</li>
                 ))}
@@ -394,12 +394,12 @@ export default function App() {
           <section
             aria-labelledby="privacy-heading"
             data-testid="privacy-note"
-            className="rounded-lg border border-slate-200 bg-white px-4 py-3"
+            className="rounded-[14px] border border-rule bg-card px-4 py-3"
           >
-            <h2 id="privacy-heading" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <h2 id="privacy-heading" className="folio">
               Where your data goes
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
               Your resume is kept as a draft in this browser&rsquo;s local storage, on this device only. There is no
               account and no server copy: nothing you type is uploaded. Clearing this site&rsquo;s data in your browser,
               or using the clear button above, deletes the draft &mdash; download a JSON backup first if you want a copy
@@ -409,7 +409,7 @@ export default function App() {
             </p>
           </section>
 
-          <p className="px-1 pb-4 text-[0.7rem] leading-relaxed text-slate-600">
+          <p className="folio max-w-[92ch] px-1 pb-4">
             {template.credit.name} — {template.credit.author}. Licensed {template.credit.license}. {template.credit.changes}{" "}
             Fonts:{" "}
             {[...new Set(template.fonts.map((font) => `${font.family} (${font.license})`))].join(", ")}. Licences and
@@ -418,7 +418,7 @@ export default function App() {
           </p>
         </div>
 
-        <div className={`${previewHidden ? "hidden lg:block" : ""} lg:sticky lg:top-24 lg:h-[calc(100vh-7rem)]`}>
+        <div className={`${previewHidden ? "hidden lg:block" : ""} lg:sticky lg:top-[7.5rem] lg:h-[calc(100vh-8.5rem)]`}>
           <PreviewPane preview={preview} />
         </div>
       </main>
@@ -429,21 +429,21 @@ export default function App() {
 function SaveIndicator({ state }: { state: SaveState }) {
   if (state.status === "saving") {
     return (
-      <span data-testid="save-status" className="text-xs text-slate-600">
+      <span data-testid="save-status" className="text-xs text-ink-muted">
         Saving…
       </span>
     );
   }
   if (state.status === "error") {
     return (
-      <span data-testid="save-status" role="alert" className="max-w-56 text-xs text-red-700">
+      <span data-testid="save-status" role="alert" className="max-w-56 text-xs text-danger">
         Not saved: {state.message}
       </span>
     );
   }
   return (
-    <span data-testid="save-status" className="flex items-center gap-1 text-xs text-slate-600">
-      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+    <span data-testid="save-status" className="flex items-center gap-1 text-xs text-ink-muted">
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ok" />
       Saved
     </span>
   );

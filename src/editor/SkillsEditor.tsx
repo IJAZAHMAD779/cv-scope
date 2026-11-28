@@ -43,7 +43,7 @@ export function SkillsEditor({ resume, issues, onChange, headerActions }: Props)
         </>
       }
     >
-      {groups.length === 0 && <p className="text-xs text-slate-600">No skill groups yet.</p>}
+      {groups.length === 0 && <p className="text-xs text-ink-muted">No skill groups yet.</p>}
 
       {groups.map((group, index) => {
         const base = `skills.${index}`;

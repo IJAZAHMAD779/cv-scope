@@ -6,13 +6,13 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 
-// The focus ring is slate-500, not slate-200: a 2 px ring has to reach 3:1
-// against the field, and the old light ring was nearly invisible (WCAG 1.4.11).
+// The focus ring is the accent at 25% under a 2 px accent border: it has to
+// reach 3:1 against the field, so a pale ring is not enough (WCAG 1.4.11).
 const inputBase =
-  "w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-sm outline-none transition focus:ring-2 focus:ring-slate-500";
+  "w-full rounded-[8px] border bg-card px-2.5 py-1.5 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent";
 
 function inputClasses(error?: string): string {
-  return `${inputBase} ${error ? "border-red-400 focus:border-red-500" : "border-slate-300 focus:border-slate-500"}`;
+  return `${inputBase} ${error ? "border-danger" : "border-rule-strong"}`;
 }
 
 interface FieldProps {
@@ -40,7 +40,7 @@ export function TextField({
 }: FieldProps) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-600">
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-ink-muted">
         {label}
       </label>
       <input
@@ -55,12 +55,12 @@ export function TextField({
         className={inputClasses(error)}
       />
       {hint && !error && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-ink-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-xs text-red-700">
+        <p id={`${id}-error`} className="mt-1 text-xs text-danger">
           {error}
         </p>
       )}
@@ -75,7 +75,7 @@ interface AreaProps extends FieldProps {
 export function TextAreaField({ id, label, value, onChange, error, hint, placeholder, rows = 3 }: AreaProps) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-600">
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-ink-muted">
         {label}
       </label>
       <textarea
@@ -89,12 +89,12 @@ export function TextAreaField({ id, label, value, onChange, error, hint, placeho
         className={`${inputClasses(error)} resize-y leading-relaxed`}
       />
       {hint && !error && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-ink-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-xs text-red-700">
+        <p id={`${id}-error`} className="mt-1 text-xs text-danger">
           {error}
         </p>
       )}
@@ -145,10 +145,10 @@ interface ButtonProps {
 }
 
 const variants = {
-  primary: "bg-slate-900 text-white hover:bg-slate-700 disabled:bg-slate-400",
-  secondary: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
-  danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
-  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-800",
+  primary: "bg-accent text-white hover:bg-accent-deep",
+  secondary: "border border-rule-strong bg-card text-ink hover:border-ink-muted",
+  danger: "border border-danger/40 bg-card text-danger hover:bg-danger/5",
+  ghost: "text-ink-soft hover:bg-ink/5 hover:text-ink",
 } as const;
 
 export function Button({
@@ -170,7 +170,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${variants[variant]} ${className}`}
     >
       {children}
     </button>
@@ -195,7 +195,7 @@ export function IconButton({ label, onClick, disabled, children, id }: IconButto
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="rounded p-1 text-slate-600 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-slate-500 disabled:opacity-30 disabled:hover:bg-transparent"
+      className="rounded-[6px] p-1 text-ink-muted transition-colors hover:bg-ink/5 hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -243,11 +243,11 @@ export function SectionCard({
   testId?: string;
 }) {
   return (
-    <section data-testid={testId} className="rounded-lg border border-slate-200 bg-white shadow-sm">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+    <section data-testid={testId} className="rounded-[14px] border border-rule bg-card">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-          {description && <p className="text-xs text-slate-600">{description}</p>}
+          <h2 className="text-sm font-semibold text-ink">{title}</h2>
+          {description && <p className="text-xs text-ink-muted">{description}</p>}
         </div>
         {actions && <div className="flex items-center gap-1">{actions}</div>}
       </header>

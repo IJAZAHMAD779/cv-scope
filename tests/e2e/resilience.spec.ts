@@ -31,7 +31,7 @@ test.describe("loading and downloading the engine", () => {
       await route.continue();
     });
 
-    await page.goto("/");
+    await page.goto("/app");
     await expect(page.getByText(/Downloading the typesetting engine/)).toBeVisible();
     await expect(page.getByRole("progressbar")).toBeVisible();
 
@@ -44,7 +44,7 @@ test.describe("loading and downloading the engine", () => {
   test("a failed engine download is reported and Retry really retries", async ({ page }) => {
     const attempt = await abortFirstRequest(page, "**/typst/*.wasm");
 
-    await page.goto("/");
+    await page.goto("/app");
     const error = page.getByTestId("preview-error");
     await expect(error).toBeVisible({ timeout: 150_000 });
     await expect(error).toHaveAttribute("role", "alert");
@@ -64,7 +64,7 @@ test.describe("loading and downloading the engine", () => {
   test("a failed font download is reported and Retry recovers", async ({ page }) => {
     const attempt = await abortFirstRequest(page, "**/fonts/NewCM10-*");
 
-    await page.goto("/");
+    await page.goto("/app");
     await expect(page.getByTestId("preview-error")).toBeVisible({ timeout: 150_000 });
     expect(attempt.blocked()).toBe(1);
 
@@ -76,7 +76,7 @@ test.describe("loading and downloading the engine", () => {
 
 test.describe("DOCX writer", () => {
   test("a failed lazy chunk is reported, and Try again produces the file", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
     await page.getByLabel("Full name").fill("Retried Writer");
     await waitForStoredDraft(page, "Retried Writer");
@@ -117,7 +117,7 @@ test.describe("browser storage", () => {
       };
     });
 
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const status = page.getByTestId("save-status");
@@ -145,7 +145,7 @@ test.describe("browser storage", () => {
       }
     });
 
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     // Loading explains what happened, offers the saved bytes for download, and
@@ -161,7 +161,7 @@ test.describe("browser storage", () => {
 
 test.describe("invalid input", () => {
   test("export is refused with a reason, and nothing is downloaded", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     let downloads = 0;

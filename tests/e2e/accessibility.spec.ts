@@ -87,7 +87,7 @@ async function collectTextSamples(page: Page): Promise<TextSample[]> {
 
 test.describe("names and roles", () => {
   test("every field and control has an accessible name", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     // Break one field on purpose so the invalid-field linkage is part of the scan.
@@ -147,7 +147,7 @@ test.describe("names and roles", () => {
   });
 
   test("the template picker is a labelled radio group", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const fieldset = page.locator("fieldset");
@@ -162,7 +162,7 @@ test.describe("names and roles", () => {
   });
 
   test("the preview is a named region and the page has one h1", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     await expect(page.getByRole("region", { name: "Resume preview" })).toHaveCount(1);
@@ -172,7 +172,7 @@ test.describe("names and roles", () => {
 
 test.describe("keyboard", () => {
   test("tabs move through the form in document order and never leave it", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     // No positive tabindex anywhere: the tab order is the document order.
@@ -200,7 +200,7 @@ test.describe("keyboard", () => {
   });
 
   test("focus is visible on the first field", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const field = page.getByLabel("Full name");
@@ -231,7 +231,7 @@ test.describe("keyboard", () => {
 
 test.describe("focus after the list changes", () => {
   test("adding and deleting entries keeps focus in the list", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const entryTitles = page.locator('[id^="experience."][id$="-title"]');
@@ -257,7 +257,7 @@ test.describe("focus after the list changes", () => {
   });
 
   test("projects, skill groups and links behave the same way", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const projects = page.locator('[id^="projects."][id$="-name"]');
@@ -283,7 +283,7 @@ test.describe("focus after the list changes", () => {
   });
 
   test("a new custom section is ready to type into", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const titles = page.locator('[id^="customSections."][id$="-title"]');
@@ -296,7 +296,7 @@ test.describe("focus after the list changes", () => {
 
 test.describe("confirmations", () => {
   test("confirmation panels focus the safe choice and Escape returns focus", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     // Clear: Cancel has focus, Escape closes and focus goes back to the trigger.
@@ -326,7 +326,7 @@ test.describe("confirmations", () => {
   });
 
   test("a bad backup file is announced and changes nothing", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     await page.getByLabel("Full name").fill("Kept Through Bad Import");
@@ -350,7 +350,7 @@ test.describe("confirmations", () => {
 
 test.describe("announcements", () => {
   test("status changes are polite live regions and errors are alerts", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const previewStatus = page.getByTestId("preview-status");
@@ -376,7 +376,7 @@ test.describe("announcements", () => {
 
 test.describe("contrast", () => {
   test("all visible text meets WCAG AA", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const samples = await collectTextSamples(page);

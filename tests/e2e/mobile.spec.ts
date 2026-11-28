@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { waitForPreview, waitForPreviewText } from "./support";
+import { sidewaysOverflow, waitForPreview, waitForPreviewText } from "./support";
 
 /**
  * Phone-sized layout (the `mobile` project in `playwright.config.ts` runs this
@@ -9,7 +9,7 @@ import { waitForPreview, waitForPreviewText } from "./support";
 
 test.describe("narrow screens", () => {
   test("shows one pane at a time and switches with the tabs", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
 
     const editorTab = page.getByRole("button", { name: "Editor" });
     const previewTab = page.getByRole("button", { name: "Preview" });
@@ -31,7 +31,7 @@ test.describe("narrow screens", () => {
   });
 
   test("fits the viewport without sideways scrolling", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
 
     const overflow = () =>
       page.evaluate(() => ({
@@ -49,7 +49,7 @@ test.describe("narrow screens", () => {
   });
 
   test("keeps the download buttons on screen", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
 
     const viewport = page.viewportSize();
     expect(viewport).not.toBeNull();
@@ -62,5 +62,34 @@ test.describe("narrow screens", () => {
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width);
     }
+  });
+
+  test("the landing page fits a phone and its menu reaches the editor", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { level: 1, name: /Write your resume/ })).toBeVisible();
+    const { overflow, offenders } = await sidewaysOverflow(page);
+    expect(overflow, offenders).toBeLessThanOrEqual(1);
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Editor", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("button", { name: "Preview" })).toBeVisible();
+  });
+
+  test("the phone menu opens and closes from the keyboard", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    const editorLink = page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Editor", exact: true });
+    await expect(editorLink).toBeVisible();
+
+    // Escape closes it, and closing is immediate: the panel leaves the tree.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
+    await expect(editorLink).toHaveCount(0);
   });
 });

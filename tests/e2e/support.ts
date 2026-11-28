@@ -73,3 +73,27 @@ export async function downloadFile(page: Page, button: { click: () => Promise<vo
   await button.click();
   return downloadBytes(await started);
 }
+
+/**
+ * How far the document overflows sideways, with the elements that cause it.
+ *
+ * Returned as one string so a failing assertion names the offender instead of
+ * only a number, which is the difference between a one-line fix and a bisect.
+ */
+export async function sidewaysOverflow(page: Page): Promise<{ overflow: number; offenders: string }> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const overflow = root.scrollWidth - root.clientWidth;
+    const limit = root.clientWidth + 1;
+    const offenders: string[] = [];
+    for (const element of document.querySelectorAll<HTMLElement>("body *")) {
+      const rect = element.getBoundingClientRect();
+      if (rect.right <= limit || rect.width === 0 || rect.height === 0) continue;
+      const style = getComputedStyle(element);
+      if (style.visibility === "hidden" || style.position === "absolute" || style.position === "fixed") continue;
+      const classes = typeof element.className === "string" ? element.className.split(/\s+/).slice(0, 4).join(".") : "";
+      offenders.push(`${element.tagName.toLowerCase()}${classes ? `.${classes}` : ""} right=${Math.round(rect.right)}`);
+    }
+    return { overflow, offenders: offenders.slice(0, 8).join(" | ") };
+  });
+}

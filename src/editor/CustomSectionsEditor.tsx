@@ -67,7 +67,7 @@ export function CustomSectionEditor({
         error={firstIssue(issues, `${key}.items`)}
         placeholder="Volunteer instructor at a local Python bootcamp…"
       />
-      <p className="text-xs text-slate-600">Custom section id: {customSectionId(`custom:${section.id}`)}</p>
+      <p className="text-xs text-ink-muted">Custom section id: {customSectionId(`custom:${section.id}`)}</p>
     </SectionCard>
   );
 }
