@@ -1,4 +1,11 @@
 /* The landing demo: designed at 760 × 470, scaled by the Stageshow stage. */
+.demo-stage {
+  /* The stage is a fixed design that is scaled with a transform; clip it so the
+     unscaled layout can never widen the page on a phone. */
+  overflow: hidden;
+  border-radius: 16px;
+}
+
 .demo-stage .ss-stage {
   border-radius: 16px;
   background: var(--color-paper);

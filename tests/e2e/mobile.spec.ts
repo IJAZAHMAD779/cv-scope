@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { waitForPreview, waitForPreviewText } from "./support";
+import { sidewaysOverflow, waitForPreview, waitForPreviewText } from "./support";
 
 /**
  * Phone-sized layout (the `mobile` project in `playwright.config.ts` runs this
@@ -68,10 +68,8 @@ test.describe("narrow screens", () => {
     await page.goto("/");
 
     await expect(page.getByRole("heading", { level: 1, name: /Write your resume/ })).toBeVisible();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(1);
+    const { overflow, offenders } = await sidewaysOverflow(page);
+    expect(overflow, offenders).toBeLessThanOrEqual(1);
 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Editor", exact: true }).click();

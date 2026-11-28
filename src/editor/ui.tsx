@@ -9,7 +9,7 @@ import { useEffect, useState, type ReactNode } from "react";
 // The focus ring is the accent at 25% under a 2 px accent border: it has to
 // reach 3:1 against the field, so a pale ring is not enough (WCAG 1.4.11).
 const inputBase =
-  "w-full rounded-[8px] border bg-card px-2.5 py-1.5 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25";
+  "w-full rounded-[8px] border bg-card px-2.5 py-1.5 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent";
 
 function inputClasses(error?: string): string {
   return `${inputBase} ${error ? "border-danger" : "border-rule-strong"}`;

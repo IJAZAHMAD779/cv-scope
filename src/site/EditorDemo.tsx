@@ -35,7 +35,9 @@ const INITIAL: Scene = {
 /** The frame most people see: the typed name, Classic chosen, a PDF made. */
 const POSTER: Scene = { ...INITIAL, name: "Amara Okafor", template: "classic", pdf: true };
 
-const REST = { x: 610, y: 404 };
+/** Resting points per design: the wide frame rests the cursor by the button,
+ *  the compact frame by the page, so neither parks it outside the frame. */
+const REST = { wide: { x: 610, y: 404 }, compact: { x: 300, y: 376 } };
 
 async function script(a: Act<Scene>): Promise<void> {
   await a.wait(500);
@@ -57,10 +59,9 @@ async function script(a: Act<Scene>): Promise<void> {
   await a.set({ busy: false, pdf: true });
   await a.wait(2300);
 
-  // Back to the start, with the cursor leaving the frame so the seam is quiet.
+  // Back to the start; the step cursor returns to its resting point on reset.
   await a.set({ ...INITIAL });
-  await a.move("rest");
-  await a.wait(300);
+  await a.wait(320);
 }
 
 function Page({ scene }: { scene: Scene }) {
@@ -103,7 +104,7 @@ export function EditorDemo() {
       poster={POSTER}
       script={script}
       play="loop"
-      cursor={{ at: REST, kind: "pointer" }}
+      cursor={{ at: REST, kind: "pointer", idle: false }}
       tokens={{ "--ss-accent": "#8a2f1c" }}
       className="demo-stage"
     >

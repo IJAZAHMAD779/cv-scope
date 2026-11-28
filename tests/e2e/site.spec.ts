@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { sidewaysOverflow } from "./support";
 
 /**
  * The site around the editor: landing page, legal pages, navigation and the
@@ -59,10 +60,8 @@ test.describe("landing page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForTimeout(400);
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(1);
+    const { overflow, offenders } = await sidewaysOverflow(page);
+    expect(overflow, offenders).toBeLessThanOrEqual(1);
   });
 
   test("the skip link reaches the main region from the keyboard", async ({ page }) => {
