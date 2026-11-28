@@ -503,7 +503,8 @@ README says so instead of guessing.
 This project's own source code — the TypeScript, CSS and tests written for it,
 the Typst template files and these docs — is **MIT licensed**, as declared in
 [`LICENSE`](LICENSE) and in `package.json` (`"license": "MIT"`). Both were added
-in the scaffold commit `f59e54e` and have not changed since.
+in the scaffold commit `f59e54e`; the licence itself has been MIT ever since, and
+the copyright line reads `Copyright (c) 2026 IJAZ AHMAD`.
 
 **Third-party material keeps its own licences and is *not* covered by that MIT
 licence.** That includes the template designs these files recreate (RenderCV is
