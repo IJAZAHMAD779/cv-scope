@@ -408,36 +408,103 @@ Notes:
 
 ### 4.3 Getting the release back
 
-**Revert the revert** — a new commit, a new deployment, and the history stays
-readable:
+The release comes back by **undoing the reverts** that §4.2 created, newest
+applied first, and adding any fix as its own commit. A branch created from the
+release merge is **not** a way to restore it: that merge commit is already an
+ancestor of `main`, so merging it (or merging the branch that contains it) is
+reported as “Already up to date” and restores nothing.
+
+Order matters. Undo the *merge* revert first, while the later reverts are still
+in place, so the release files exist again; then undo the later reverts, whose
+changes land on top of the restored release. Doing it the other way round tries
+to restore changes to files the merge revert deleted, and ends in
+`CONFLICT (modify/delete)`.
+
+#### Option A: revert the reverts directly on `main`
 
 ```bash
 git switch main && git pull
-git revert --no-edit <revert-commit-sha>     # the commit created in §4.2
+git log --oneline <merge-sha>..HEAD     # the rollback's reverts, newest first
+
+git revert --no-edit <revert-of-merge-sha>        # undo the merge revert first
+git revert --no-edit <revert-of-later-sha-2>      # then the later ones,
+git revert --no-edit <revert-of-later-sha-1>      # newest applied first
+
+$EDITOR src/...                                   # the fix, as its own commit
+git add -A
+git commit -m "Fix the bug that caused the rollback"
+
 git push origin main
 ```
 
-If you are in a rolled-back state (auto-assignment off), that push arrives
-**Staged**; promote it (§4.1) — that also re-enables auto-assignment. If you are
-not in a rolled-back state, it goes live by itself.
+#### Option B: a new pull request
 
-**Or open a new pull request.** PR #1 cannot be used again: merging it closes it,
-and GitHub will not merge a merged pull request a second time; if its branch was
-deleted on merge, there is nothing left to merge either. Open a fresh one from a
-branch that contains the release:
+PR #1 cannot be used again: merging it closes it, GitHub will not merge a merged
+pull request twice, and its branch may already be deleted. Open a fresh PR from
+a branch cut from the **current** `main` — the one that already contains the
+rollback — and put the restoration commits there:
 
 ```bash
-git switch -c restore-release <merge-sha>
-git push -u origin restore-release
-gh pr create --base main --fill      # then review; merge with a merge commit
-gh pr merge <new-pr-number> --merge
+git fetch origin
+git switch -c restore-release origin/main      # current main, rollback included
 ```
 
-Expect conflicts if `main` has moved on since the release: resolve them in the
-new branch, not by force-pushing `main`. The PR number is the new one, not #1.
+List the reverts the rollback left behind. This is your to-do list, and
+`git log` prints it newest-first, which is exactly the order to undo it:
 
-What **not** to do:
+```bash
+git log --oneline <merge-sha>..origin/main
+```
 
+Undo each one, newest applied first, with a normal `git revert` (these are
+ordinary commits, so no `-m`):
+
+```bash
+git revert --no-edit <revert-of-merge-sha>        # the revert of the release merge
+git revert --no-edit <revert-of-later-sha-2>      # then each later revert,
+git revert --no-edit <revert-of-later-sha-1>      # newest applied first
+```
+
+Then the fix, **in its own commit**, so the restoration can be reviewed without
+it and a future rollback can target one or the other:
+
+```bash
+$EDITOR src/...                                   # the actual fix
+git add -A
+git commit -m "Fix the bug that caused the rollback"
+
+git push -u origin restore-release
+gh pr create --base main --fill                   # PR number is the new one
+gh pr merge <new-pr-number> --merge               # merge commit, as in §2
+```
+
+Check the branch before merging the PR: it should differ from the last commit
+before the rollback **only by the fix**.
+
+```bash
+git rev-parse <oldest-revert>^        # last commit before the rollback
+git diff <that-sha>..restore-release  # should show only the fix commit's changes
+```
+
+#### Notes for both options
+
+- **Which commits to undo.** `git log --oneline <merge-sha>..origin/main` is the
+  complete list: the merge revert and one revert per later commit. If there was
+  only the merge revert, undo that one and nothing else.
+- **Merge commits.** `-m 1` is needed only when the commit being reverted is
+  itself a merge. If the rollback was delivered as a merged “undo” pull request,
+  that merge commit is the thing to undo and it needs `-m 1`; without it Git
+  refuses with `error: commit … is a merge but no -m option was given`. The
+  revert commits created by `git revert` are ordinary commits, so reverting
+  *them* never needs `-m`.
+- **Merge the restore PR with a merge commit**, not a squash — the same reason as
+  §2: a later rollback needs `git revert -m 1` on it.
+- **Keep the fix separate** from the restoration commits in both options. One
+  commit that both restores and fixes cannot be reviewed, and cannot be partially
+  rolled back later.
+- **If you are in a rolled-back state**, the push or the PR merge builds a
+  **Staged** production deployment; promote it (§4.1), which also re-enables
+  auto-assignment. If you are not, it goes live by itself.
 - Do not run `gh pr merge 1` again — it is merged (or closed) and cannot be
   merged twice.
 - Do not Instant Rollback “forward” on Hobby: that route only offers the
@@ -456,8 +523,14 @@ What **not** to do:
   does not, promote it explicitly. (A dashboard-free way to read the state was
   **not** verified here.)
 
-After either route: re-run §3, then record the outcome in PR #1 (or the new PR)
-with both SHAs — release and revert.
+**Rehearsed, not assumed.** This sequence was run end-to-end in a scratch
+repository — release merge, two later commits, rollback, restore branch, restore
+PR, separate fix commit — and the merged result was byte-identical to the
+expected tree (pre-rollback `main` plus the fix). It has not been run against this
+repository's history.
+
+After the merge: re-run §3, then record the outcome in PR #1 (or the new PR) with
+the release SHA, the rollback SHAs and the restore SHA.
 
 ### 4.4 If the cause is configuration
 
