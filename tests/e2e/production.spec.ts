@@ -55,7 +55,7 @@ const TEMPLATES = [
 
 test.describe("production bundle", () => {
   test("serves hashed assets from dist, with no dev server client", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const assets = await page.evaluate(() => ({
@@ -76,7 +76,7 @@ test.describe("production bundle", () => {
 
   for (const template of TEMPLATES) {
     test(`renders and downloads the ${template.id} template`, async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/app");
       await waitForPreview(page);
 
       if (template.id !== "faangpath") {
@@ -97,7 +97,7 @@ test.describe("production bundle", () => {
   }
 
   test("downloads a DOCX of the edited resume", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     await page.getByLabel("Full name").fill("Production Docx");
@@ -110,7 +110,7 @@ test.describe("production bundle", () => {
   });
 
   test("keeps the draft across a reload", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     await page.getByLabel("Full name").fill("Reload Survivor");
@@ -123,7 +123,7 @@ test.describe("production bundle", () => {
   });
 
   test("round-trips a JSON backup", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     await page.getByLabel("Full name").fill("Backup Original");
@@ -155,7 +155,7 @@ test.describe("production bundle", () => {
     const requests: string[] = [];
     page.on("request", (request) => requests.push(request.url()));
 
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const engineRequests = requests.filter((url) => url.includes("/typst/") && url.endsWith(".wasm"));
@@ -180,7 +180,7 @@ test.describe("production bundle", () => {
   });
 
   test("never puts resume data on the network", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const marker = "Zephyr Quillfeather";

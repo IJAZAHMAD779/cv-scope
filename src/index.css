@@ -1,5 +1,278 @@
 @import "tailwindcss";
 
+/*
+  CV Scope — one design direction.
+
+  Product: a browser typesetter for CVs; drafts never leave the device.
+  Character: exact, letterpress, a little dry.
+  World: a composing room — paper stock, ink, brass rules, crop marks.
+  Signature: crop marks and a folio line (mono, small, never shouted).
+
+  Deliberately no hue gradients, glows, coloured shadows or emoji in the
+  interface. One accent (proof red / oxblood) in small doses.
+*/
+
+@theme {
+  --color-paper: #f4efe4;
+  --color-card: #fbf8f0;
+  --color-ink: #1a1814;
+  --color-ink-soft: #4c463c;
+  --color-ink-muted: #6c6457;
+  --color-rule: #d9cfbd;
+  --color-rule-strong: #c4b7a0;
+  --color-accent: #8a2f1c;
+  --color-accent-deep: #6d2415;
+  --color-accent-soft: #f1e2da;
+  --color-ok: #2f6b46;
+  --color-warn: #7d5310;
+  --color-danger: #992d20;
+
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --radius-control: 8px;
+  --radius-card: 14px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Respect a reduced-motion preference everywhere, including the demo. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .site-container {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  /* A quiet folio line: small mono, sentence case, never tracked out. */
+  .folio {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background-color: var(--color-accent);
+    color: #fff;
+    border-color: var(--color-accent);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent-deep);
+    border-color: var(--color-accent-deep);
+  }
+
+  .btn-secondary {
+    background-color: var(--color-card);
+    color: var(--color-ink);
+    border-color: var(--color-rule-strong);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-ink-muted);
+  }
+
+  .btn-quiet {
+    background: transparent;
+    color: var(--color-ink-soft);
+    border-color: transparent;
+    padding-inline: 0.5rem;
+  }
+
+  .btn-quiet:hover:not(:disabled) {
+    color: var(--color-ink);
+    background-color: rgba(26, 24, 20, 0.05);
+  }
+
+  /* The site's text links read as printed rules, not pills. */
+  .link {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .link:hover {
+    color: var(--color-accent-deep);
+    text-decoration-thickness: 2px;
+  }
+
+  .card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-card);
+  }
+
+  .hairline {
+    border-top: 1px solid var(--color-rule);
+  }
+
+  /* Crop marks: the print-shop signature, used at section corners only. */
+  .crop {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--color-rule-strong);
+    border-style: solid;
+    border-width: 0;
+    pointer-events: none;
+  }
+  .crop-tl {
+    top: -1px;
+    left: -1px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+  .crop-tr {
+    top: -1px;
+    right: -1px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+  }
+  .crop-bl {
+    bottom: -1px;
+    left: -1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+  }
+  .crop-br {
+    bottom: -1px;
+    right: -1px;
+    border-bottom-width: 1px;
+    border-right-width: 1px;
+  }
+
+  /* One entrance on load, for the hero only, and it is a short fade and rise. */
+  .rise {
+    animation: rise 420ms cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  }
+  .rise-2 {
+    animation-delay: 70ms;
+  }
+  .rise-3 {
+    animation-delay: 140ms;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Legal pages: a measured reading column, no cards per clause. */
+  .legal {
+    max-width: 68ch;
+  }
+  .legal h2 {
+    margin-top: 2.5rem;
+    margin-bottom: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.25;
+    color: var(--color-ink);
+  }
+  .legal h3 {
+    margin-top: 1.5rem;
+    margin-bottom: 0.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .legal p,
+  .legal li {
+    color: var(--color-ink-soft);
+    line-height: 1.7;
+    font-size: 0.9375rem;
+  }
+  .legal p {
+    margin-bottom: 0.75rem;
+  }
+  .legal ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+  .legal li {
+    margin-bottom: 0.25rem;
+  }
+  .legal a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .legal a:hover {
+    color: var(--color-accent-deep);
+  }
+  .legal strong {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+}
+
 /* Typst renders each page as an <svg> sheet; scale it to the container width. */
 .resume-preview svg {
   display: block;

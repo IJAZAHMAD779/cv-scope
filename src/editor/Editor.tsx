@@ -163,8 +163,8 @@ export function Editor({ resume, issues, onChange }: Props) {
 
       {order.map(renderSection)}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-3">
-        <p className="text-xs text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-dashed border-rule-strong px-4 py-3">
+        <p className="text-xs text-ink-muted">
           Add your own section — “Activities”, “Publications”, “Awards”, anything.
         </p>
         <Button id="add-custom-section" onClick={addSection}>

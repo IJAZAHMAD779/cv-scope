@@ -43,7 +43,7 @@ export function ProjectsEditor({ resume, issues, onChange, headerActions }: Prop
         </>
       }
     >
-      {projects.length === 0 && <p className="text-xs text-slate-600">No projects yet.</p>}
+      {projects.length === 0 && <p className="text-xs text-ink-muted">No projects yet.</p>}
 
       {projects.map((project, index) => {
         const base = `projects.${index}`;
@@ -51,9 +51,9 @@ export function ProjectsEditor({ resume, issues, onChange, headerActions }: Prop
           onChange({ ...resume, projects: replaceAt(projects, index, { ...project, ...patch }) });
 
         return (
-          <article key={project.id} className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
+          <article key={project.id} className="rounded-[8px] border border-rule bg-ink/5/60 p-3">
             <header className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Project {index + 1}</h3>
+              <h3 className="text-xs font-semibold text-ink-muted">Project {index + 1}</h3>
               <div className="flex items-center gap-1">
                 <IconButton
                   label={`Move project ${index + 1} up`}

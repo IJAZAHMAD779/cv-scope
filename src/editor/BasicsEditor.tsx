@@ -80,14 +80,14 @@ export function BasicsEditor({ resume, issues, onChange }: Props) {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Links</h3>
+          <h3 className="text-xs font-semibold text-ink-muted">Links</h3>
           <Button id="link-add" onClick={addLink}>
             + Add link
           </Button>
         </div>
 
         {basics.links.length === 0 && (
-          <p className="text-xs text-slate-600">Add LinkedIn, GitHub or a portfolio. Links stay clickable in the PDF.</p>
+          <p className="text-xs text-ink-muted">Add LinkedIn, GitHub or a portfolio. Links stay clickable in the PDF.</p>
         )}
 
         {basics.links.map((link, index) => (

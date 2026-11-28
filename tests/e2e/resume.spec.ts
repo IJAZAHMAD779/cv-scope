@@ -25,7 +25,7 @@ import {
 
 test.describe("resume editor", () => {
   test("renders the sample resume and updates the preview while typing", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
     await waitForPreviewText(page, "ALEX RIVERA");
 
@@ -37,7 +37,7 @@ test.describe("resume editor", () => {
   });
 
   test("labels the sample data and starts from blank", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     await expect(page.getByTestId("sample-badge")).toBeVisible();
@@ -56,7 +56,7 @@ test.describe("resume editor", () => {
   });
 
   test("keeps the draft after a reload", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     await page.getByLabel("Full name").fill("Ada Lovelace");
@@ -69,7 +69,7 @@ test.describe("resume editor", () => {
   });
 
   test("adds, reorders and deletes entries and sections", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     // Add a second experience entry (the sample has two).
@@ -121,7 +121,7 @@ test.describe("resume editor", () => {
   });
 
   test("downloads a PDF with selectable text", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     const downloadPromise = page.waitForEvent("download");
@@ -139,7 +139,7 @@ test.describe("resume editor", () => {
   });
 
   test("downloads a DOCX built from the latest edits", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     // Edit the name and export straight away: the debounced preview has not
@@ -175,7 +175,7 @@ test.describe("resume editor", () => {
   });
 
   test("warns about an invalid link and keeps the last preview", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
     const before = await previewText(page);
 
@@ -194,7 +194,7 @@ test.describe("resume editor", () => {
   });
 
   test("backs up, restores and clears data", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
     await page.getByLabel("Full name").fill("Backup Person");
     await waitForStoredDraft(page, "Backup Person");
@@ -217,7 +217,7 @@ test.describe("resume editor", () => {
   });
 
   test("rejects a backup that is not a resume", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
     await page.getByLabel("Full name").fill("Untouched Person");
     await waitForStoredDraft(page, "Untouched Person");
@@ -264,7 +264,7 @@ test.describe("PDF templates", () => {
 
   test("switches template, keeps every field and remembers the choice", async ({ page }) => {
     const fonts = watchFontRequests(page);
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
     await waitForPreviewText(page, "ALEX RIVERA");
 
@@ -315,7 +315,7 @@ test.describe("PDF templates", () => {
   });
 
   test("downloads a PDF set in the chosen template's font", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
     await waitForPreviewText(page, "ALEX RIVERA");
 
@@ -345,7 +345,7 @@ test.describe("PDF templates", () => {
   });
 
   test("opens a backup saved before templates existed in FAANGPath", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForPreview(page);
 
     // A backup from the previous version: no "template" key at all.

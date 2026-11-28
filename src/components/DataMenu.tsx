@@ -117,7 +117,7 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
         <p
           role="alert"
           data-testid="import-error"
-          className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+          className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
         >
           {error}
         </p>
@@ -127,7 +127,7 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
         <div
           role="group"
           aria-label="Confirm restore"
-          className="rounded-md border border-amber-300 bg-amber-50 p-3"
+          className="rounded-[8px] border border-warn/40 bg-warn/10 p-3"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
@@ -135,7 +135,7 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
             }
           }}
         >
-          <p className="text-xs text-amber-900">
+          <p className="text-xs text-warn">
             Replace the current resume with <strong>{pending.fileName}</strong>? This overwrites what is in the
             editor now.
           </p>
@@ -161,7 +161,7 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
         <div
           role="group"
           aria-label="Confirm clear"
-          className="rounded-md border border-red-300 bg-red-50 p-3"
+          className="rounded-[8px] border border-danger/40 bg-danger/10 p-3"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
@@ -169,7 +169,7 @@ export function DataMenu({ resume, onReplace, onClear }: Props) {
             }
           }}
         >
-          <p className="text-xs text-red-900">
+          <p className="text-xs text-danger">
             Delete the saved draft and start from a blank resume? This cannot be undone — download a backup
             first if you are unsure.
           </p>

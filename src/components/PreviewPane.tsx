@@ -15,7 +15,7 @@ export function PreviewPane({ preview }: Props) {
 
   return (
     <div className="flex h-full flex-col gap-2">
-      <div className="flex items-center justify-between text-xs text-slate-600">
+      <div className="flex items-center justify-between text-xs text-ink-muted">
         <span aria-live="polite" data-testid="preview-status">
           {status === "starting" && "Preparing preview…"}
           {status === "compiling" && svg && "Updating preview…"}
@@ -23,14 +23,14 @@ export function PreviewPane({ preview }: Props) {
           {status === "invalid" && "Preview paused — a field needs attention."}
           {status === "error" && svg && "Showing the last good preview."}
         </span>
-        {status === "ready" && <span className="text-slate-600">Typst, in your browser</span>}
+        {status === "ready" && <span className="text-ink-muted">Typst, in your browser</span>}
       </div>
 
       {status === "invalid" && message && (
         <p
           role="alert"
           data-testid="preview-alert"
-          className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="rounded-[8px] border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn"
         >
           {message}
         </p>
@@ -40,7 +40,7 @@ export function PreviewPane({ preview }: Props) {
         <div
           role="alert"
           data-testid="preview-error"
-          className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
+          className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
         >
           <p className="font-medium">The preview could not be rendered.</p>
           <p className="mt-1 break-words">{message}</p>
@@ -52,7 +52,7 @@ export function PreviewPane({ preview }: Props) {
         </div>
       )}
 
-      <div className="relative flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="relative flex-1 overflow-hidden rounded-[14px] border border-rule bg-card">
         {svg ? (
           <div
             className={`resume-preview h-full overflow-auto ${status === "compiling" ? "opacity-70" : ""}`}
@@ -64,27 +64,27 @@ export function PreviewPane({ preview }: Props) {
         ) : (
           <div className="flex h-full min-h-72 flex-col items-center justify-center gap-3 p-8 text-center">
             {status === "error" ? (
-              <p className="max-w-sm text-sm text-slate-600">
+              <p className="max-w-sm text-sm text-ink-muted">
                 The typesetting engine could not be loaded. Check your connection and try again — nothing you
                 typed was lost.
               </p>
             ) : (
               <>
-                <p className="text-sm font-medium text-slate-700">
+                <p className="text-sm font-medium text-ink-soft">
                   {percent === null ? "Downloading the typesetting engine…" : `Downloading the typesetting engine… ${percent}%`}
                 </p>
-                <p className="max-w-sm text-xs text-slate-600">
+                <p className="max-w-sm text-xs text-ink-muted">
                   Typst is about 28 MB and is cached by your browser after the first visit.
                 </p>
                 <div
-                  className="h-1.5 w-56 overflow-hidden rounded-full bg-slate-200"
+                  className="h-1.5 w-56 overflow-hidden rounded-full bg-ink/10"
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={percent ?? undefined}
                 >
                   <div
-                    className="h-full rounded-full bg-slate-800 transition-[width] duration-300"
+                    className="h-full rounded-full bg-ink transition-[width] duration-300"
                     style={{ width: percent === null ? "8%" : `${Math.max(percent, 3)}%` }}
                   />
                 </div>
