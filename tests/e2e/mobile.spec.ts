@@ -77,4 +77,19 @@ test.describe("narrow screens", () => {
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("button", { name: "Preview" })).toBeVisible();
   });
+
+  test("the phone menu opens and closes from the keyboard", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    const editorLink = page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Editor", exact: true });
+    await expect(editorLink).toBeVisible();
+
+    // Escape closes it, and closing is immediate: the panel leaves the tree.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
+    await expect(editorLink).toHaveCount(0);
+  });
 });

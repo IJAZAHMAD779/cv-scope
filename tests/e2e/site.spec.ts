@@ -64,6 +64,17 @@ test.describe("landing page", () => {
     expect(overflow, offenders).toBeLessThanOrEqual(1);
   });
 
+  test("reduced motion gets the demo's still frame, not the loop", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // The stage marks itself still, and the poster already tells the story.
+    await expect(page.locator(".ss-stage[data-still]")).toHaveCount(1);
+    await expect(page.locator('.demo-pdf[data-show="true"]')).toHaveCount(1);
+    await expect(page.locator(".demo-page-name")).toHaveText("Amara Okafor");
+  });
+
   test("the skip link reaches the main region from the keyboard", async ({ page }) => {
     await page.goto("/");
     await page.keyboard.press("Tab");

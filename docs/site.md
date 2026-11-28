@@ -32,6 +32,32 @@ glows, emoji or icon fonts; exactly one entrance animation per page, disabled by
 `prefers-reduced-motion`; every interactive control has a visible focus ring and a
 44 px touch target on phones.
 
+## Motion
+
+Motion is spent on the landing page and on feedback, and withheld from the
+editor, which has to stay calm while typing. Every value below is asserted in
+`tests/unit/motion.test.ts`, and reduced motion is asserted in
+`tests/e2e/site.spec.ts`.
+
+| Where | What moves | Timing |
+|---|---|---|
+| Landing hero | one load entrance: 10 px rise and fade, three groups | 360 ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`, 48 ms between groups |
+| Phone menu | drops 4 px in from the header edge; closes immediately | 160 ms in, none out |
+| Buttons and links | colour, plus a 1 px press into the page | 130 ms colour, 100 ms press |
+| Demo: export chip | fades and scales from 0.96 when the PDF appears | 180 ms |
+| Demo: mock controls | template and button colour, mock field focus ring | 130 ms / 120 ms |
+| Demo: proof | rule and heading re-colour when the template changes | 220 ms, colour only — no layout |
+| Editor: template picker | selection ring and border fade instead of popping | 150 ms |
+| Editor: engine progress | width follows real byte progress linearly | 300 ms, linear |
+| Editor: everything else | no entrance, no scroll reveals, no preview fade | — |
+
+The demo's loop itself is the Stageshow stage's own choreography (cursor travel,
+typing, presses); this repository adds no keyframes of its own for it, and the
+stage stops playing when it leaves the viewport. Under
+`prefers-reduced-motion: reduce`, the hero entrance and the menu entry are
+switched off (not merely shortened), the button's 1 px press is removed, and the
+stage renders its poster frame.
+
 ## Routes
 
 | Path | Component | Notes |

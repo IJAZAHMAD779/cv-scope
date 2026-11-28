@@ -102,7 +102,16 @@
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.25;
-    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    /* Feedback only: colour and a 1 px press, inside the 100–150 ms band. */
+    transition:
+      background-color 130ms ease-out,
+      border-color 130ms ease-out,
+      color 130ms ease-out,
+      transform 100ms ease-out;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
   }
 
   .btn:disabled {
@@ -149,6 +158,7 @@
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
+    transition: color 120ms ease-out;
   }
 
   .link:hover {
@@ -201,20 +211,38 @@
     border-right-width: 1px;
   }
 
-  /* One entrance on load, for the hero only, and it is a short fade and rise. */
+  /* One entrance on load, for the hero only: a short fade and 10 px rise,
+     ease-out, 48 ms between the three groups so the cascade ends at ~400 ms. */
   .rise {
-    animation: rise 420ms cubic-bezier(0.2, 0.6, 0.2, 1) both;
+    animation: rise 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .rise-2 {
-    animation-delay: 70ms;
+    animation-delay: 48ms;
   }
   .rise-3 {
-    animation-delay: 140ms;
+    animation-delay: 96ms;
   }
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* The phone menu is a full-width sheet under its trigger: it drops 4 px in,
+     from the header edge, and closes instantly (faster out than in). */
+  .menu-panel {
+    animation: menu-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: top center;
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
     }
     to {
       opacity: 1;
@@ -270,6 +298,17 @@
   .legal strong {
     color: var(--color-ink);
     font-weight: 600;
+  }
+
+  /* Movement is removed, not shortened: a 0.01 ms translate still fires. */
+  @media (prefers-reduced-motion: reduce) {
+    .rise,
+    .menu-panel {
+      animation: none;
+    }
+    .btn:active:not(:disabled) {
+      transform: none;
+    }
   }
 }
 

@@ -86,7 +86,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
 
         {menuOpen && (
-          <nav id="primary-menu" aria-label="Primary" className="border-t border-rule lg:hidden">
+          <nav id="primary-menu" aria-label="Primary" className="menu-panel border-t border-rule lg:hidden">
             <div className="site-container flex flex-col gap-1 py-3">
               {NAV.map((item) => (
                 <Link

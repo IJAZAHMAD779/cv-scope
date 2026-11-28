@@ -84,7 +84,7 @@ export function PreviewPane({ preview }: Props) {
                   aria-valuenow={percent ?? undefined}
                 >
                   <div
-                    className="h-full rounded-full bg-ink transition-[width] duration-300"
+                    className="h-full rounded-full bg-ink transition-[width] duration-300 ease-linear"
                     style={{ width: percent === null ? "8%" : `${Math.max(percent, 3)}%` }}
                   />
                 </div>

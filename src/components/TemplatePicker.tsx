@@ -68,7 +68,7 @@ function TemplateOption({
 }) {
   return (
     <label
-      className={`flex cursor-pointer gap-2 rounded-[8px] border px-3 py-2 text-xs transition-colors ${
+      className={`flex cursor-pointer gap-2 rounded-[8px] border px-3 py-2 text-xs transition-[background-color,border-color,box-shadow,color] duration-150 ${
         checked
           ? "border-accent bg-ink/5 ring-1 ring-accent"
           : "border-rule bg-card hover:border-rule-strong"

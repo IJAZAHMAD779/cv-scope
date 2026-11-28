@@ -65,11 +65,15 @@
   color: var(--color-ink-soft);
   background: var(--color-card);
   opacity: 0;
-  transition: opacity 180ms ease;
+  transform: scale(0.96);
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
 }
 
 .demo-pdf[data-show="true"] {
   opacity: 1;
+  transform: none;
 }
 
 .demo-body {
@@ -105,6 +109,9 @@
   color: var(--color-ink);
   white-space: nowrap;
   overflow: hidden;
+  transition:
+    border-color 120ms ease-out,
+    box-shadow 120ms ease-out;
 }
 
 .demo-input[data-target="name"] {
@@ -160,7 +167,10 @@
   border: 1px solid var(--color-rule);
   color: var(--color-ink-soft);
   background: var(--color-card);
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  transition:
+    border-color 130ms ease-out,
+    background-color 130ms ease-out,
+    color 130ms ease-out;
 }
 
 .demo-template[data-on="true"] {
@@ -187,7 +197,7 @@
   background: var(--color-accent);
   color: #fff;
   border: 1px solid var(--color-accent);
-  transition: background-color 160ms ease;
+  transition: background-color 130ms ease-out;
 }
 
 .demo-button[data-busy="true"] {
@@ -242,6 +252,9 @@
   margin-top: 10px;
   border-top: 1px solid var(--color-ink);
   opacity: 0.55;
+  transition:
+    border-color 220ms ease-out,
+    opacity 220ms ease-out;
 }
 
 .demo-page[data-template="engineering"] .demo-page-rule {
@@ -260,6 +273,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-ink-soft);
+  transition: color 220ms ease-out;
 }
 
 .demo-page[data-template="classic"] .demo-page-heading {
